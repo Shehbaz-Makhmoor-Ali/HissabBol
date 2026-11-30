@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HisaabBol (حساب بول) — Voice-First AI Khata</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <div class="max-w-5xl mx-auto px-4 py-6">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-800">
+      <div>
+        <div class="flex items-center gap-3">
+          <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            DevFest Pakistan 2026
+          </span>
+          <span id="serverBadge" class="px-2.5 py-1 text-xs font-medium rounded-full bg-slate-800 text-slate-400">
+            Connecting...
+          </span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold mt-2 tracking-tight">
+          HisaabBol <span class="text-emerald-400 font-normal">حساب بول</span>
+        </h1>
+        <p class="text-sm text-slate-400 mt-0.5">
+          Voice-first AI Khata &amp; Kiryana Inventory Munshi (Urdu • Punjabi • English)
+        </p>
+      </div>
+      <button onclick="loadDashboard()" class="px-3.5 py-2 text-sm rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+        Refresh Khata
+      </button>
+    </header>
+
+    <!-- Voice & Command Console -->
+    <section class="mt-6 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+      <div class="flex flex-col items-center text-center">
+        <button id="micBtn" onclick="toggleRecording()"
+          class="w-24 h-24 rounded-full bg-emerald-600 hover:bg-emerald-500 active:scale-95 flex flex-col items-center justify-center shadow-lg shadow-emerald-950/60 transition-all focus:outline-none focus:ring-4 focus:ring-emerald-500/40">
+          <svg id="micIcon" class="w-9 h-9 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+          </svg>
+          <span id="micLabel" class="text-[11px] font-semibold mt-1 uppercase tracking-wider">Bolain</span>
+        </button>
+
+        <p id="statusText" class="mt-3 text-sm text-slate-300 font-medium">
+          Tap the mic and speak in Urdu — e.g. "Bilal ne 500 udhaar wapas kiye"
+        </p>
+
+        <!-- Text Fallback Input -->
+        <form onsubmit="handleTextSubmit(event)" class="w-full max-w-2xl mt-4 flex gap-2">
+          <input id="textInput" type="text"
+            placeholder="Ya yahan likhein: e.g. 2 kilo cheeni 320 cash bik gayi..."
+            class="flex-1 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+          <button type="submit" id="sendBtn"
+            class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold text-white transition">
+            Send
+          </button>
+        </form>
+
+        <!-- Quick Demo Commands -->
+        <div class="flex flex-wrap justify-center gap-2 mt-3">
+          <button onclick="sendQuickCommand('Bilal ne 500 rupay udhaar wapas kar diye')"
+            class="text-xs px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
+            "Bilal ne 500 udhaar wapas kiye"
+          </button>
+          <button onclick="sendQuickCommand('5 kilo cheeni 750 rupay cash bik gayi')"
+            class="text-xs px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
+            "5 kilo cheeni 750 cash bik gayi"
+          </button>
+          <button onclick="sendQuickCommand('Aaj ki total sale aur sab se zyada udhaar kis pe hai?')"
+            class="text-xs px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
+            "Aaj ki total sale aur udhaar?"
+          </button>
+          <button onclick="sendQuickCommand('Salman ko payment ka WhatsApp reminder bana do')"
+            class="text-xs px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
+            "Salman WhatsApp reminder"
+          </button>
+        </div>
+      </div>
+
+      <!-- AI Munshi Reply Box -->
+      <div id="replyCard" class="hidden mt-5 p-4 rounded-xl bg-slate-950 border border-emerald-500/40">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Munshi Reply</span>
+          <button onclick="speakReply()" class="text-xs px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200">
+            Listen
+          </button>
+        </div>
+        <p id="replyText" class="text-sm sm:text-base text-slate-100 whitespace-pre-line leading-relaxed"></p>
+        <div id="whatsappAction" class="mt-3 hidden"></div>
+      </div>
+    </section>
+
+    <!-- KPI Summary Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs uppercase tracking-wider text-slate-400">Total Udhaar (Receivable)</p>
+        <p id="kpiUdhaar" class="text-2xl font-bold text-amber-400 mt-1">Rs. 0</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs uppercase tracking-wider text-slate-400">Cash Sales Logged</p>
+        <p id="kpiCash" class="text-2xl font-bold text-emerald-400 mt-1">Rs. 0</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs uppercase tracking-wider text-slate-400">Low Stock Alerts</p>
+        <p id="kpiLowStock" class="text-2xl font-bold text-rose-400 mt-1">0 Items</p>
+      </div>
+    </section>
+
+    <!-- Live Ledger Grid -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
+      <!-- Customer Udhaar Khata -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <h2 class="text-base font-semibold text-white mb-3">Customer Udhaar Khata</h2>
+        <div id="customersList" class="space-y-2.5 text-sm text-slate-400">No customers yet.</div>
+      </div>
+
+      <!-- Inventory Stock -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <h2 class="text-base font-semibold text-white mb-3">Kiryana Inventory</h2>
+        <div id="inventoryList" class="space-y-2.5 text-sm text-slate-400">No inventory items yet.</div>
+      </div>
+
+      <!-- Recent Transactions -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <h2 class="text-base font-semibold text-white mb-3">Recent Transactions</h2>
+        <div id="transactionsList" class="space-y-2.5 text-sm text-slate-400">No transactions yet.</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Change this URL after deploying backend to Google Cloud Run
+    const API_BASE = "http://127.0.0.1:8000";
+
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecording = false;
+    let latestReply = "";
+
+    async function toggleRecording() {
+      if (isRecording) {
+        mediaRecorder.stop();
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mimeType = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "";
+        mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+        audioChunks = [];
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = async () => {
+          isRecording = false;
+          updateMicUI(false);
+          stream.getTracks().forEach((track) => track.stop());
+
+          const blob = new Blob(audioChunks, { type: mimeType || "audio/webm" });
+          const formData = new FormData();
+          formData.append("audio", blob, "command.webm");
+          await sendCommand(formData, "Voice command bhej diya gaya hai...");
+        };
+
+        mediaRecorder.start();
+        isRecording = true;
+        updateMicUI(true);
+      } catch (err) {
+        setStatus("Microphone access denied. Please allow mic permission or type below.", true);
+      }
+    }
+
+    function updateMicUI(recording) {
+      const btn = document.getElementById("micBtn");
+      const label = document.getElementById("micLabel");
+      if (recording) {
+        btn.classList.remove("bg-emerald-600", "hover:bg-emerald-500");
+        btn.classList.add("bg-rose-600", "animate-pulse");
+        label.textContent = "Stop";
+        setStatus("Listening... Bolne ke baad Stop dabayein.");
+      } else {
+        btn.classList.remove("bg-rose-600", "animate-pulse");
+        btn.classList.add("bg-emerald-600", "hover:bg-emerald-500");
+        label.textContent = "Bolain";
+      }
+    }
+
+    async function handleTextSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById("textInput");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      await sendQuickCommand(text);
+    }
+
+    async function sendQuickCommand(text) {
+      const formData = new FormData();
+      formData.append("text", text);
+      await sendCommand(formData, `"${text}"`);
+    }
+
+    async function sendCommand(formData, previewLabel) {
+      const sendBtn = document.getElementById("sendBtn");
+      sendBtn.disabled = true;
+      setStatus(`Processing: ${previewLabel} — AI Munshi kaam kar raha hai...`);
+
+      try {
+        const res = await fetch(`${API_BASE}/api/command`, {
+          method: "POST",
+          body: formData
+        });
+        if (!res.ok) throw new Error(`Server returned ${res.status}`);
+        const data = await res.json();
+        latestReply = data.reply || JSON.stringify(data);
+        showReply(latestReply);
+        setStatus("Done! Khata aur inventory update ho gayi.");
+        await loadDashboard();
+      } catch (err) {
+        setStatus(`Error: ${err.message}. Check that uvicorn is running on port 8000.`, true);
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    function showReply(text) {
+      const card = document.getElementById("replyCard");
+      const replyEl = document.getElementById("replyText");
+      const waBox = document.getElementById("whatsappAction");
+
+      card.classList.remove("hidden");
+      replyEl.textContent = text;
+
+      const waMatch = text.match(/(https:\/\/wa\.me\/[^\s)]+)/);
+      if (waMatch) {
+        waBox.classList.remove("hidden");
+        waBox.innerHTML = `
+          <a href="${waMatch[1]}" target="_blank" rel="noopener noreferrer"
+             class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">
+            Open &amp; Send on WhatsApp
+          </a>`;
+      } else {
+        waBox.classList.add("hidden");
+        waBox.innerHTML = "";
+      }
+    }
+
+    function speakReply() {
+      if (!latestReply || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(latestReply.replace(/https?:\/\/\S+/g, ""));
+      utterance.lang = "ur-PK";
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function setStatus(msg, isError = false) {
+      const el = document.getElementById("statusText");
+      el.textContent = msg;
+      el.className = `mt-3 text-sm font-medium ${isError ? "text-rose-400" : "text-slate-300"}`;
+    }
+
+    async function loadDashboard() {
+      const badge = document.getElementById("serverBadge");
+      try {
+        const res = await fetch(`${API_BASE}/api/dashboard`);
+        if (!res.ok) throw new Error("Offline");
+        const data = await res.json();
+
+        badge.textContent = "Backend Online";
+        badge.className = "px-2.5 py-1 text-xs font-medium rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30";
+
+        const customers = data.customers || [];
+        const inventory = data.inventory || [];
+        const transactions = data.transactions || [];
+
+        // Update KPIs
+        const totalUdhaar = customers.reduce((sum, c) => sum + Number(c.udhaar_balance || 0), 0);
+        const totalCash = transactions
+          .filter((t) => t.tx_type === "cash_sale")
+          .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+        const lowStockItems = inventory.filter(
+          (i) => Number(i.quantity || 0) <= Number(i.low_stock_threshold ?? 5)
+        );
+
+        document.getElementById("kpiUdhaar").textContent = `Rs. ${totalUdhaar.toLocaleString()}`;
+        document.getElementById("kpiCash").textContent = `Rs. ${totalCash.toLocaleString()}`;
+        document.getElementById("kpiLowStock").textContent = `${lowStockItems.length} Item(s)`;
+
+        // Render Customers
+        const custEl = document.getElementById("customersList");
+        if (customers.length === 0) {
+          custEl.innerHTML = `<p class="text-slate-500">No customer udhaar records yet.</p>`;
+        } else {
+          custEl.innerHTML = customers
+            .sort((a, b) => Number(b.udhaar_balance) - Number(a.udhaar_balance))
+            .map((c) => `
+              <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <div>
+                  <p class="font-medium text-slate-100">${c.name}</p>
+                  <p class="text-xs text-amber-400 font-semibold">Udhaar: Rs. ${Number(c.udhaar_balance).toLocaleString()}</p>
+                </div>
+                <button onclick="sendQuickCommand('${c.name} ko payment ka WhatsApp reminder bana do')"
+                  class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600/30 hover:text-emerald-300 text-slate-300 transition">
+                  Reminder
+                </button>
+              </div>
+            `).join("");
+        }
+
+        // Render Inventory
+        const invEl = document.getElementById("inventoryList");
+        if (inventory.length === 0) {
+          invEl.innerHTML = `<p class="text-slate-500">No inventory tracked yet.</p>`;
+        } else {
+          invEl.innerHTML = inventory.map((item) => {
+            const qty = Number(item.quantity || 0);
+            const threshold = Number(item.low_stock_threshold ?? 5);
+            const isLow = qty <= threshold;
+            return `
+              <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950 border ${isLow ? "border-rose-500/40" : "border-slate-800"}">
+                <div>
+                  <p class="font-medium text-slate-100 capitalize">${item.item_name}</p>
+                  <p class="text-xs text-slate-400">Stock: ${qty} ${item.unit || "pcs"}</p>
+                </div>
+                ${isLow
+                  ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-400 font-semibold">Low Stock</span>`
+                  : `<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">In Stock</span>`
+                }
+              </div>
+            `;
+          }).join("");
+        }
+
+        // Render Transactions
+        const txEl = document.getElementById("transactionsList");
+        if (transactions.length === 0) {
+          txEl.innerHTML = `<p class="text-slate-500">No transactions recorded yet.</p>`;
+        } else {
+          txEl.innerHTML = transactions.slice(0, 8).map((tx) => {
+            const badgeColor =
+              tx.tx_type === "cash_sale" ? "text-emerald-400 bg-emerald-500/15" :
+              tx.tx_type === "udhaar_sale" ? "text-amber-400 bg-amber-500/15" :
+              "text-sky-400 bg-sky-500/15";
+            return `
+              <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <div class="pr-2">
+                  <p class="font-medium text-slate-100 text-xs sm:text-sm">${tx.item_description}</p>
+                  <span class="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full uppercase font-semibold ${badgeColor}">
+                    ${tx.tx_type.replace("_", " ")}
+                  </span>
+                </div>
+                <p class="font-semibold text-slate-200 whitespace-nowrap">Rs. ${Number(tx.amount).toLocaleString()}</p>
+              </div>
+            `;
+          }).join("");
+        }
+      } catch (err) {
+        badge.textContent = "Backend Offline";
+        badge.className = "px-2.5 py-1 text-xs font-medium rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30";
+      }
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>
