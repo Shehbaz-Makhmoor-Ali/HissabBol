@@ -119,6 +119,24 @@
         </span>
         <span id="navTxCount" class="font-mono text-[11px] text-zinc-400">0</span>
       </button>
+
+      <div class="pt-4">
+        <p class="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-2">Operations</p>
+        <button onclick="openZReportModal()"
+          class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-zinc-700 hover:bg-emerald-50 hover:text-emerald-800 transition">
+          <span class="flex items-center gap-2.5">
+            <i data-lucide="calculator" class="w-4 h-4 text-emerald-600"></i>
+            Daily Closing (Z-Report)
+          </span>
+        </button>
+        <button onclick="undoLastTransaction()" id="sidebarUndoBtn"
+          class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-zinc-600 hover:bg-rose-50 hover:text-rose-700 transition">
+          <span class="flex items-center gap-2.5">
+            <i data-lucide="undo-2" class="w-4 h-4 text-zinc-400"></i>
+            Undo Last Entry
+          </span>
+        </button>
+      </div>
     </nav>
 
     <div class="p-3 border-t border-zinc-200/80 space-y-1.5">
@@ -159,14 +177,24 @@
       </div>
 
       <div class="flex items-center gap-2">
+        <button onclick="openZReportModal()"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-medium transition">
+          <i data-lucide="calculator" class="w-3.5 h-3.5 text-emerald-700"></i>
+          <span class="hidden sm:inline">Daily Closing</span>
+        </button>
+        <button onclick="undoLastTransaction()" id="headerUndoBtn"
+          title="Reverse the latest journal entry"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-zinc-700 border border-zinc-200 text-xs font-medium transition">
+          <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Undo Last</span>
+        </button>
         <button onclick="openManualModal()" class="md:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-          <span>Entry</span>
         </button>
         <button onclick="loadDashboard(true)"
           class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-200 text-xs font-medium transition">
           <i id="refreshIcon" data-lucide="refresh-cw" class="w-3.5 h-3.5 text-zinc-500"></i>
-          <span>Sync</span>
+          <span class="hidden sm:inline">Sync</span>
         </button>
       </div>
     </header>
@@ -183,7 +211,7 @@
                 <i data-lucide="sparkles" class="w-3 h-3"></i>
               </span>
               <span class="text-xs font-semibold text-zinc-800">AI Munshi Command, Dictation &amp; Parchi Scanner</span>
-              <span class="hidden lg:inline text-[11px] text-zinc-400">— Sales, udhaar, wholesale purchases, or bill photo</span>
+              <span class="hidden lg:inline text-[11px] text-zinc-400">— Sales, udhaar limits, wholesale purchases, or bill photo</span>
             </div>
             <div class="flex items-center gap-2">
               <span id="recordingTimer" class="hidden font-mono text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded tabular-nums">
@@ -210,7 +238,7 @@
               </button>
 
               <input id="textInput" type="text" autocomplete="off"
-                placeholder='e.g. "50 kilo atta 6000 rupay mein wholesale khareeda" or "Bilal ne 500 wapas kiye"...'
+                placeholder='e.g. "Salman ki udhaar limit 15000 kar do" or "Bilal ne 500 wapas kiye"...'
                 class="w-full pl-3 pr-3 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 bg-transparent focus:outline-none" />
               <div class="absolute inset-0 -z-10 rounded-lg border border-zinc-200 bg-zinc-50/50 pointer-events-none"></div>
             </div>
@@ -244,6 +272,11 @@
 
         <!-- Execution Receipt Drawer -->
         <div id="replyCard" class="hidden border-t border-zinc-200 bg-zinc-50/80 px-4 sm:px-5 py-3.5 rounded-b-xl">
+          <div id="creditLimitWarningBanner" class="hidden mb-3 px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 flex items-center gap-2 text-xs font-medium text-rose-800">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600 shrink-0"></i>
+            <span>Credit Limit Guardrail Triggered — Customer balance exceeds approved limit.</span>
+          </div>
+
           <div class="flex items-start justify-between gap-4">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2 mb-1">
@@ -258,6 +291,11 @@
 
             <div class="flex items-center gap-2 shrink-0">
               <div id="whatsappAction" class="hidden"></div>
+              <button type="button" onclick="undoLastTransaction()"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-white hover:bg-rose-50 text-zinc-700 hover:text-rose-700 border border-zinc-200 text-xs font-medium transition">
+                <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+                <span>Undo</span>
+              </button>
               <button type="button" onclick="speakReply()" title="Read confirmation aloud"
                 class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white hover:bg-zinc-100 text-zinc-700 border border-zinc-200 text-xs font-medium transition">
                 <i data-lucide="volume-2" class="w-3.5 h-3.5 text-zinc-500"></i>
@@ -277,7 +315,7 @@
         <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
           <div class="flex items-center justify-between">
             <span class="text-xs font-medium text-zinc-500">Receivables (Udhaar)</span>
-            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200/80">DUE</span>
+            <span id="kpiRiskPill" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200/80">DUE</span>
           </div>
           <p id="kpiUdhaar" class="font-mono text-xl font-semibold text-zinc-900 mt-2.5 tabular-nums">PKR 0</p>
           <p id="kpiUdhaarSub" class="text-[11px] text-zinc-500 mt-1">0 open accounts</p>
@@ -375,12 +413,12 @@
       <!-- TWO-COLUMN TABLES: Customer Receivables & Current Inventory SKUs -->
       <div id="splitTablesGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-        <!-- Customer Receivables Table -->
+        <!-- Customer Receivables Table (With Credit Limit Utilization Bars) -->
         <section id="section-customers" class="bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
           <div class="px-5 py-3.5 border-b border-zinc-200 flex items-center justify-between">
             <div>
               <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-700">Customer Receivables (Khata)</h2>
-              <p class="text-[11px] text-zinc-400 mt-0.5">Select any account to view statement, phone &amp; history</p>
+              <p class="text-[11px] text-zinc-400 mt-0.5">Select any account to edit credit limit, phone &amp; statement</p>
             </div>
             <span id="custCountBadge" class="font-mono text-[11px] text-zinc-500">0 accounts</span>
           </div>
@@ -388,7 +426,7 @@
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="border-b border-zinc-200 bg-zinc-50/70 text-[11px] font-medium text-zinc-500 uppercase tracking-wider">
-                  <th class="py-2.5 px-5">Account / Phone</th>
+                  <th class="py-2.5 px-5">Account / Limit</th>
                   <th class="py-2.5 px-4 text-right">Balance (PKR)</th>
                   <th class="py-2.5 px-5 text-right">Actions</th>
                 </tr>
@@ -461,10 +499,15 @@
       <!-- JOURNAL ENTRIES AUDIT TABLE -->
       <section id="section-transactions" class="bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
         <div class="px-5 py-3.5 border-b border-zinc-200 flex items-center justify-between">
-          <div>
+          <div class="flex items-center gap-3">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-700">General Ledger Journal</h2>
           </div>
-          <span id="txCountBadge" class="font-mono text-[11px] text-zinc-500">0 entries</span>
+          <div class="flex items-center gap-3">
+            <button onclick="undoLastTransaction()" class="text-[11px] font-medium text-rose-600 hover:text-rose-800 underline underline-offset-2">
+              Undo Latest Entry
+            </button>
+            <span id="txCountBadge" class="font-mono text-[11px] text-zinc-500">0 entries</span>
+          </div>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
@@ -486,7 +529,81 @@
     </main>
   </div>
 
-  <!-- SLIDE-OVER CUSTOMER ACCOUNT DRAWER -->
+  <!-- END-OF-DAY CLOSING ("DUKAAN BAND" Z-REPORT) MODAL -->
+  <div id="zReportModal" class="hidden fixed inset-0 z-50 bg-zinc-950/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white border border-zinc-200 rounded-xl max-w-lg w-full shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-zinc-200 flex items-center justify-between bg-zinc-50/70">
+        <div>
+          <h3 class="text-sm font-semibold text-zinc-900">End-of-Day Closing (Z-Report)</h3>
+          <p id="zReportDateSubtitle" class="text-[11px] font-mono text-zinc-500 mt-0.5">Session Reconciliation</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="zReportScope" onchange="renderZReportBody()" class="px-2.5 py-1 rounded-md border border-zinc-200 bg-white text-xs text-zinc-700 font-medium">
+            <option value="today">Today's Entries</option>
+            <option value="all">Full Ledger Cumulative</option>
+          </select>
+          <button onclick="closeZReportModal()" class="p-1 text-zinc-400 hover:text-zinc-700">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <div class="border border-zinc-200 rounded-xl divide-y divide-zinc-100 text-xs">
+          <div class="flex items-center justify-between px-4 py-2.5">
+            <span class="text-zinc-600">Cash Sales (Naqad Bikri)</span>
+            <span id="zCashSales" class="font-mono font-semibold text-zinc-900 tabular-nums">PKR 0</span>
+          </div>
+          <div class="flex items-center justify-between px-4 py-2.5">
+            <span class="text-zinc-600">Udhaar Recoveries (Wapsi Received)</span>
+            <span id="zReceipts" class="font-mono font-semibold text-sky-700 tabular-nums">PKR 0</span>
+          </div>
+          <div class="flex items-center justify-between px-4 py-2.5">
+            <span class="text-zinc-600">Wholesale Stock Outflows (Maal Khareed)</span>
+            <span id="zPurchases" class="font-mono font-semibold text-violet-700 tabular-nums">- PKR 0</span>
+          </div>
+          <div class="flex items-center justify-between px-4 py-3 bg-zinc-50">
+            <span class="font-semibold text-zinc-900">Expected Cash in Drawer (Galla)</span>
+            <span id="zExpectedCash" class="font-mono text-sm font-bold text-emerald-700 tabular-nums">PKR 0</span>
+          </div>
+          <div class="flex items-center justify-between px-4 py-2.5">
+            <span class="text-zinc-600">New Credit Extended (Udhaar Diya)</span>
+            <span id="zCreditSales" class="font-mono font-semibold text-amber-700 tabular-nums">PKR 0</span>
+          </div>
+          <div class="flex items-center justify-between px-4 py-2.5">
+            <span class="text-zinc-600">Total Outstanding Store Receivables</span>
+            <span id="zTotalReceivables" class="font-mono font-semibold text-zinc-900 tabular-nums">PKR 0</span>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-zinc-50 border border-zinc-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <label for="physicalCashInput" class="text-xs font-semibold text-zinc-800">Physical Cash Counted in Galla (PKR)</label>
+            <span id="zVarianceBadge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-zinc-200/80 text-zinc-700">Enter count</span>
+          </div>
+          <input id="physicalCashInput" type="number" oninput="updateZVariance()" placeholder="Enter physical cash counted in drawer..."
+            class="w-full px-3 py-2 rounded-lg bg-white border border-zinc-200 font-mono text-sm text-zinc-900 focus:outline-none focus:border-zinc-400" />
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <a id="zWhatsappBtn" href="#" target="_blank" rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            <span>Share on WhatsApp</span>
+          </a>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="printZReport()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold transition">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+              <span>Print Z-Report</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE-OVER CUSTOMER ACCOUNT DRAWER (With Credit Limit Controls) -->
   <div id="customerDrawerBackdrop" class="hidden fixed inset-0 z-40 bg-zinc-950/35 backdrop-blur-[1px]" onclick="closeCustomerDrawer()"></div>
   <aside id="customerDrawer" class="hidden fixed inset-y-0 right-0 z-50 w-full max-w-lg bg-white border-l border-zinc-200 shadow-2xl flex flex-col">
     <div class="px-6 py-4 border-b border-zinc-200 flex items-center justify-between bg-zinc-50/60">
@@ -495,7 +612,7 @@
           <h3 id="drawerCustName" class="text-base font-semibold text-zinc-900">Customer Name</h3>
           <span id="drawerCustCode" class="font-mono text-[11px] px-2 py-0.5 rounded bg-zinc-200/70 text-zinc-600">KH-000000</span>
         </div>
-        <p class="text-xs text-zinc-500 mt-0.5">Individual Khata Ledger &amp; Directory Profile</p>
+        <p class="text-xs text-zinc-500 mt-0.5">Individual Khata Ledger, Credit Limit &amp; Directory Profile</p>
       </div>
       <button onclick="closeCustomerDrawer()" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-800 hover:bg-zinc-200/60 transition">
         <i data-lucide="x" class="w-4 h-4"></i>
@@ -503,46 +620,64 @@
     </div>
 
     <div class="flex-1 overflow-y-auto p-6 space-y-6">
-      <div class="p-4 rounded-xl bg-zinc-50 border border-zinc-200 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <span class="text-[11px] font-medium uppercase tracking-wider text-zinc-500">Current Balance Due</span>
-          <p id="drawerCustBalance" class="font-mono text-2xl font-bold text-amber-700 mt-0.5 tabular-nums">PKR 0</p>
+      <div class="p-4 rounded-xl bg-zinc-50 border border-zinc-200 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-[11px] font-medium uppercase tracking-wider text-zinc-500">Current Balance Due</span>
+            <p id="drawerCustBalance" class="font-mono text-2xl font-bold text-amber-700 mt-0.5 tabular-nums">PKR 0</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <a id="drawerWaDirectBtn" href="#" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              <span>WhatsApp Notice</span>
+            </a>
+            <button onclick="printCustomerStatement()"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-200 text-xs font-semibold transition">
+              <i data-lucide="printer" class="w-3.5 h-3.5 text-zinc-600"></i>
+              <span>Print Statement</span>
+            </button>
+          </div>
         </div>
-        <div class="flex items-center gap-2">
-          <a id="drawerWaDirectBtn" href="#" target="_blank" rel="noopener noreferrer"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
-            <i data-lucide="send" class="w-3.5 h-3.5"></i>
-            <span>WhatsApp Notice</span>
-          </a>
-          <button onclick="printCustomerStatement()"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-200 text-xs font-semibold transition">
-            <i data-lucide="printer" class="w-3.5 h-3.5 text-zinc-600"></i>
-            <span>Print Statement</span>
-          </button>
+
+        <!-- Credit Utilization Bar inside Drawer -->
+        <div class="pt-2 border-t border-zinc-200/80">
+          <div class="flex items-center justify-between text-[11px] mb-1.5">
+            <span id="drawerLimitLabel" class="font-mono text-zinc-600">Limit: PKR 10,000</span>
+            <span id="drawerRiskBadge" class="font-mono font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">Within Limit</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-zinc-200 overflow-hidden">
+            <div id="drawerUtilizationBar" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
         </div>
       </div>
 
       <form onsubmit="saveCustomerProfile(event)" class="space-y-3 border border-zinc-200 rounded-xl p-4 bg-white">
         <div class="flex items-center justify-between">
-          <h4 class="text-xs font-semibold uppercase tracking-wider text-zinc-700">Contact Directory &amp; Notes</h4>
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-zinc-700">Credit Limit, Contact &amp; Notes</h4>
           <span id="drawerSaveStatus" class="text-[11px] text-emerald-600 font-medium hidden">Saved</span>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-600 mb-1">Approved Credit Limit (PKR)</label>
+            <input id="drawerLimitInput" type="number" min="0" step="500" placeholder="10000"
+              class="w-full px-3 py-2 rounded-lg border border-zinc-200 font-mono text-xs text-zinc-900 focus:outline-none focus:border-zinc-400" />
+          </div>
           <div>
             <label class="block text-[11px] font-medium text-zinc-600 mb-1">Mobile Number (Pakistan)</label>
             <input id="drawerPhoneInput" type="tel" placeholder="e.g. 0300-1234567"
               class="w-full px-3 py-2 rounded-lg border border-zinc-200 font-mono text-xs text-zinc-900 focus:outline-none focus:border-zinc-400" />
           </div>
-          <div>
-            <label class="block text-[11px] font-medium text-zinc-600 mb-1">Address / Guarantor Note</label>
-            <input id="drawerNotesInput" type="text" placeholder="e.g. Gali #4, Monthly settlement"
-              class="w-full px-3 py-2 rounded-lg border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:border-zinc-400" />
-          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-zinc-600 mb-1">Address / Guarantor Note</label>
+          <input id="drawerNotesInput" type="text" placeholder="e.g. Gali #4, Monthly salary settlement"
+            class="w-full px-3 py-2 rounded-lg border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:border-zinc-400" />
         </div>
         <div class="flex justify-end">
           <button type="submit" id="drawerSaveBtn"
             class="px-3.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium transition">
-            Save Contact Details
+            Save Account Settings
           </button>
         </div>
       </form>
@@ -638,6 +773,7 @@
   <script>
     // Update this URL once deployed to Google Cloud Run
     const API_BASE = "http://127.0.0.1:8000";
+    const DEFAULT_CREDIT_LIMIT = 10000;
 
     let mediaRecorder = null;
     let audioChunks = [];
@@ -648,6 +784,7 @@
     let currentView = "overview";
     let activeDrawerCustomerId = null;
     let cashflowChartInstance = null;
+    let currentZExpectedCash = 0;
     let ledgerState = { customers: [], inventory: [], transactions: [], stock_records: [] };
 
     lucide.createIcons();
@@ -666,7 +803,7 @@
       const digits = String(phone).replace(/\D/g, "");
       if (digits.startsWith("03") && digits.length === 11) return "92" + digits.slice(1);
       if (digits.startsWith("3") && digits.length === 10) return "92" + digits;
-      if (digits.startsWith("92") && digits.length >= 12) return digits;
+      if (digits.startswith("92") && digits.length >= 12) return digits;
       return digits;
     }
 
@@ -680,6 +817,167 @@
       return waPhone
         ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`
         : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    }
+
+    function getCreditStatus(customer) {
+      const bal = Number(customer.udhaar_balance || 0);
+      const limit = customer.credit_limit !== null && customer.credit_limit !== undefined
+        ? Number(customer.credit_limit)
+        : DEFAULT_CREDIT_LIMIT;
+      const ratio = limit > 0 ? bal / limit : 0;
+      const pct = Math.min(100, Math.round(ratio * 100));
+      const isOver = limit > 0 && bal > limit;
+      const isNear = !isOver && limit > 0 && ratio >= 0.8;
+      return { bal, limit, ratio, pct, isOver, isNear };
+    }
+
+    // --- ONE-CLICK UNDO ROLLBACK ---
+    async function undoLastTransaction() {
+      if (!ledgerState.transactions.length) {
+        setStatus("No transactions to undo.", true);
+        return;
+      }
+      const latest = ledgerState.transactions[0];
+      const ok = window.confirm(
+        `Undo latest entry?\n\nType: ${latest.tx_type}\nDetails: ${latest.item_description}\nAmount: PKR ${Number(latest.amount || 0).toLocaleString()}`
+      );
+      if (!ok) return;
+
+      setStatus("Reversing latest ledger entry...");
+      try {
+        const res = await fetch(`${API_BASE}/api/transactions/undo`, { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+
+        latestReply = `Entry reversed: ${data.message}`;
+        showReply(latestReply, "Undo Last Entry");
+        setStatus("Latest entry undone & balances restored");
+        await loadDashboard(false);
+        if (activeDrawerCustomerId) openCustomerDrawer(activeDrawerCustomerId);
+      } catch (err) {
+        setStatus(`Undo failed: ${err.message}`, true);
+      }
+    }
+
+    // --- END-OF-DAY CLOSING ("DUKAAN BAND" Z-REPORT) ---
+    function openZReportModal() {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const hasTodayEntries = ledgerState.transactions.some(
+        (t) => t.created_at && String(t.created_at).slice(0, 10) === todayKey
+      );
+      document.getElementById("zReportScope").value = hasTodayEntries ? "today" : "all";
+      document.getElementById("physicalCashInput").value = "";
+      renderZReportBody();
+      document.getElementById("zReportModal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeZReportModal() {
+      document.getElementById("zReportModal").classList.add("hidden");
+    }
+
+    function getZReportMetrics() {
+      const scope = document.getElementById("zReportScope").value;
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const txs = scope === "today"
+        ? ledgerState.transactions.filter((t) => t.created_at && String(t.created_at).slice(0, 10) === todayKey)
+        : ledgerState.transactions;
+
+      const cashSales = txs.filter((t) => t.tx_type === "cash_sale").reduce((s, t) => s + Number(t.amount || 0), 0);
+      const receipts = txs.filter((t) => t.tx_type === "udhaar_payment").reduce((s, t) => s + Number(t.amount || 0), 0);
+      const purchases = txs.filter((t) => t.tx_type === "stock_purchase").reduce((s, t) => s + Number(t.amount || 0), 0);
+      const creditSales = txs.filter((t) => t.tx_type === "udhaar_sale").reduce((s, t) => s + Number(t.amount || 0), 0);
+      const expectedCash = (cashSales + receipts) - purchases;
+      const totalReceivables = ledgerState.customers.reduce((s, c) => s + Number(c.udhaar_balance || 0), 0);
+
+      return { scope, txs, cashSales, receipts, purchases, creditSales, expectedCash, totalReceivables };
+    }
+
+    function renderZReportBody() {
+      const m = getZReportMetrics();
+      currentZExpectedCash = m.expectedCash;
+      const dateLabel = new Date().toLocaleDateString("en-PK", { day: "2-digit", month: "long", year: "numeric" });
+
+      document.getElementById("zReportDateSubtitle").textContent =
+        `${m.scope === "today" ? "Daily Session: " + dateLabel : "Cumulative Ledger Summary"} • ${m.txs.length} entries`;
+
+      document.getElementById("zCashSales").textContent = `PKR ${m.cashSales.toLocaleString()}`;
+      document.getElementById("zReceipts").textContent = `PKR ${m.receipts.toLocaleString()}`;
+      document.getElementById("zPurchases").textContent = `- PKR ${m.purchases.toLocaleString()}`;
+      document.getElementById("zExpectedCash").textContent =
+        `${m.expectedCash < 0 ? "-" : ""}PKR ${Math.abs(m.expectedCash).toLocaleString()}`;
+      document.getElementById("zCreditSales").textContent = `PKR ${m.creditSales.toLocaleString()}`;
+      document.getElementById("zTotalReceivables").textContent = `PKR ${m.totalReceivables.toLocaleString()}`;
+
+      const waSummary =
+        `*HisaabBol Dukaan Closing Report (${dateLabel})*\n` +
+        `• Cash Sales: PKR ${m.cashSales.toLocaleString()}\n` +
+        `• Udhaar Recoveries: PKR ${m.receipts.toLocaleString()}\n` +
+        `• Wholesale Purchases: PKR ${m.purchases.toLocaleString()}\n` +
+        `• Net Drawer Cash: PKR ${m.expectedCash.toLocaleString()}\n` +
+        `• Credit Sales Given: PKR ${m.creditSales.toLocaleString()}\n` +
+        `• Total Market Udhaar: PKR ${m.totalReceivables.toLocaleString()}`;
+      document.getElementById("zWhatsappBtn").href = `https://wa.me/?text=${encodeURIComponent(waSummary)}`;
+
+      updateZVariance();
+    }
+
+    function updateZVariance() {
+      const raw = document.getElementById("physicalCashInput").value;
+      const badge = document.getElementById("zVarianceBadge");
+      if (raw === "") {
+        badge.textContent = "Enter count";
+        badge.className = "font-mono text-[11px] px-2 py-0.5 rounded bg-zinc-200/80 text-zinc-700";
+        return;
+      }
+      const counted = Number(raw);
+      const diff = counted - currentZExpectedCash;
+      if (diff === 0) {
+        badge.textContent = "BALANCED (PKR 0)";
+        badge.className = "font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800";
+      } else if (diff > 0) {
+        badge.textContent = `OVER +PKR ${diff.toLocaleString()}`;
+        badge.className = "font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-sky-100 text-sky-800";
+      } else {
+        badge.textContent = `SHORT -PKR ${Math.abs(diff).toLocaleString()}`;
+        badge.className = "font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-rose-100 text-rose-800";
+      }
+    }
+
+    function printZReport() {
+      const m = getZReportMetrics();
+      const dateStr = new Date().toLocaleDateString("en-PK", { day: "2-digit", month: "long", year: "numeric" });
+      const countedRaw = document.getElementById("physicalCashInput").value;
+      const countedHtml = countedRaw !== ""
+        ? `<p style="margin: 4px 0 0;"><strong>Physical Galla Count:</strong> PKR ${Number(countedRaw).toLocaleString()} (Variance: PKR ${(Number(countedRaw) - m.expectedCash).toLocaleString()})</p>`
+        : "";
+
+      const printEl = document.getElementById("printableStatement");
+      printEl.innerHTML = `
+        <div style="max-width: 680px; margin: 0 auto; font-family: Inter, sans-serif; color: #18181b;">
+          <div style="border-bottom: 2px solid #18181b; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between;">
+            <div>
+              <h1 style="font-size: 20px; font-weight: 700; margin: 0;">HisaabBol Kiryana Store</h1>
+              <p style="font-size: 12px; color: #52525b; margin: 4px 0 0;">End-of-Day Closing Reconciliation (Z-Report)</p>
+            </div>
+            <div style="text-align: right; font-size: 12px; color: #52525b;">
+              <p style="margin: 0;"><strong>Date:</strong> ${escapeHtml(dateStr)}</p>
+              <p style="margin: 4px 0 0;"><strong>Entries:</strong> ${m.txs.length}</p>
+            </div>
+          </div>
+          <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+            <tr style="border-bottom: 1px solid #e4e4e7;"><td style="padding: 10px 4px;">Cash Sales (Naqad Bikri)</td><td style="padding: 10px 4px; text-align: right; font-family: monospace;">PKR ${m.cashSales.toLocaleString()}</td></tr>
+            <tr style="border-bottom: 1px solid #e4e4e7;"><td style="padding: 10px 4px;">Udhaar Recoveries Received</td><td style="padding: 10px 4px; text-align: right; font-family: monospace;">PKR ${m.receipts.toLocaleString()}</td></tr>
+            <tr style="border-bottom: 1px solid #e4e4e7;"><td style="padding: 10px 4px;">Wholesale Stock Purchases</td><td style="padding: 10px 4px; text-align: right; font-family: monospace;">- PKR ${m.purchases.toLocaleString()}</td></tr>
+            <tr style="border-bottom: 2px solid #18181b; background: #f4f4f5; font-weight: 700;"><td style="padding: 12px 4px;">Expected Net Drawer Cash</td><td style="padding: 12px 4px; text-align: right; font-family: monospace;">PKR ${m.expectedCash.toLocaleString()}</td></tr>
+            <tr style="border-bottom: 1px solid #e4e4e7;"><td style="padding: 10px 4px;">Credit Sales Extended (Udhaar)</td><td style="padding: 10px 4px; text-align: right; font-family: monospace;">PKR ${m.creditSales.toLocaleString()}</td></tr>
+            <tr><td style="padding: 10px 4px;">Total Store Receivables Outstanding</td><td style="padding: 10px 4px; text-align: right; font-family: monospace;">PKR ${m.totalReceivables.toLocaleString()}</td></tr>
+          </table>
+          <div style="margin-top: 16px; font-size: 12px; color: #3f3f46;">${countedHtml}</div>
+          <p style="margin-top: 28px; font-size: 11px; color: #71717a; text-align: center;">Generated by HisaabBol AI Khata OS</p>
+        </div>
+      `;
+      window.print();
     }
 
     function getCustomerTransactions(customer) {
@@ -696,7 +994,7 @@
       if (!cust) return;
       activeDrawerCustomerId = customerId;
 
-      const bal = Number(cust.udhaar_balance || 0);
+      const cs = getCreditStatus(cust);
       const custTxs = getCustomerTransactions(cust);
       const totalCredit = custTxs
         .filter((t) => t.tx_type === "udhaar_sale")
@@ -707,9 +1005,32 @@
 
       document.getElementById("drawerCustName").textContent = cust.name;
       document.getElementById("drawerCustCode").textContent = `KH-${String(cust.id || "").slice(0, 6).toUpperCase()}`;
-      document.getElementById("drawerCustBalance").textContent = `PKR ${bal.toLocaleString()}`;
-      document.getElementById("drawerCustBalance").className = `font-mono text-2xl font-bold mt-0.5 tabular-nums ${bal > 0 ? "text-amber-700" : "text-emerald-700"}`;
+      document.getElementById("drawerCustBalance").textContent = `PKR ${cs.bal.toLocaleString()}`;
+      document.getElementById("drawerCustBalance").className = `font-mono text-2xl font-bold mt-0.5 tabular-nums ${
+        cs.isOver ? "text-rose-700" : cs.bal > 0 ? "text-amber-700" : "text-emerald-700"
+      }`;
 
+      // Credit Utilization Meter
+      document.getElementById("drawerLimitLabel").textContent = `Credit Limit: PKR ${cs.limit.toLocaleString()} (${Math.round(cs.ratio * 100)}%)`;
+      const riskBadge = document.getElementById("drawerRiskBadge");
+      const utilBar = document.getElementById("drawerUtilizationBar");
+      utilBar.style.width = `${cs.pct}%`;
+
+      if (cs.isOver) {
+        riskBadge.textContent = `Over Limit (+PKR ${(cs.bal - cs.limit).toLocaleString()})`;
+        riskBadge.className = "font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-rose-100 text-rose-800";
+        utilBar.className = "h-full rounded-full bg-rose-600 transition-all duration-300";
+      } else if (cs.isNear) {
+        riskBadge.textContent = "Near Limit (80%+)";
+        riskBadge.className = "font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800";
+        utilBar.className = "h-full rounded-full bg-amber-500 transition-all duration-300";
+      } else {
+        riskBadge.textContent = "Within Limit";
+        riskBadge.className = "font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800";
+        utilBar.className = "h-full rounded-full bg-emerald-500 transition-all duration-300";
+      }
+
+      document.getElementById("drawerLimitInput").value = cs.limit;
       document.getElementById("drawerPhoneInput").value = cust.phone || "";
       document.getElementById("drawerNotesInput").value = cust.notes || "";
       document.getElementById("drawerSaveStatus").classList.add("hidden");
@@ -764,6 +1085,8 @@
       const status = document.getElementById("drawerSaveStatus");
       const phone = document.getElementById("drawerPhoneInput").value.trim();
       const notes = document.getElementById("drawerNotesInput").value.trim();
+      const creditLimitRaw = document.getElementById("drawerLimitInput").value;
+      const credit_limit = creditLimitRaw === "" ? DEFAULT_CREDIT_LIMIT : Number(creditLimitRaw);
 
       btn.disabled = true;
       btn.textContent = "Saving...";
@@ -772,17 +1095,18 @@
         const res = await fetch(`${API_BASE}/api/customers/${activeDrawerCustomerId}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ phone, notes })
+          body: JSON.stringify({ phone, notes, credit_limit })
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         const idx = ledgerState.customers.findIndex((c) => c.id === activeDrawerCustomerId);
         if (idx !== -1 && data.customer) {
           ledgerState.customers[idx] = data.customer;
-          document.getElementById("drawerWaDirectBtn").href = buildDirectWhatsAppUrl(data.customer);
         }
+        updateKPIsAndChart();
         renderFilteredLedger();
-        status.textContent = "Saved to directory";
+        openCustomerDrawer(activeDrawerCustomerId);
+        status.textContent = "Saved to ledger";
         status.className = "text-[11px] text-emerald-600 font-medium";
         status.classList.remove("hidden");
       } catch (err) {
@@ -791,7 +1115,7 @@
         status.classList.remove("hidden");
       } finally {
         btn.disabled = false;
-        btn.textContent = "Save Contact Details";
+        btn.textContent = "Save Account Settings";
       }
     }
 
@@ -799,7 +1123,7 @@
       const cust = ledgerState.customers.find((c) => c.id === activeDrawerCustomerId);
       if (!cust) return;
       const custTxs = getCustomerTransactions(cust);
-      const bal = Number(cust.udhaar_balance || 0);
+      const cs = getCreditStatus(cust);
       const todayStr = new Date().toLocaleDateString("en-PK", { day: "2-digit", month: "long", year: "numeric" });
 
       const rowsHtml = custTxs.length
@@ -834,11 +1158,11 @@
             <div>
               <p style="font-size: 11px; text-transform: uppercase; color: #71717a; margin: 0;">Customer Account</p>
               <p style="font-size: 16px; font-weight: 600; margin: 4px 0 0;">${escapeHtml(cust.name)}</p>
-              <p style="font-size: 12px; color: #52525b; margin: 2px 0 0;">Phone: ${escapeHtml(cust.phone || "Not recorded")}</p>
+              <p style="font-size: 12px; color: #52525b; margin: 2px 0 0;">Phone: ${escapeHtml(cust.phone || "Not recorded")} • Credit Limit: PKR ${cs.limit.toLocaleString()}</p>
             </div>
             <div style="text-align: right;">
               <p style="font-size: 11px; text-transform: uppercase; color: #71717a; margin: 0;">Net Balance Due</p>
-              <p style="font-size: 20px; font-weight: 700; font-family: monospace; margin: 4px 0 0;">PKR ${bal.toLocaleString()}</p>
+              <p style="font-size: 20px; font-weight: 700; font-family: monospace; margin: 4px 0 0;">PKR ${cs.bal.toLocaleString()}</p>
             </div>
           </div>
 
@@ -1096,7 +1420,7 @@
     async function sendCommand(formData, previewLabel) {
       const sendBtn = document.getElementById("sendBtn");
       sendBtn.disabled = true;
-      setStatus("Processing ledger & cashflow...");
+      setStatus("Processing ledger & credit guardrails...");
 
       try {
         const res = await fetch(`${API_BASE}/api/command`, {
@@ -1107,7 +1431,7 @@
         const data = await res.json();
         latestReply = data.reply || JSON.stringify(data);
         showReply(latestReply, previewLabel);
-        setStatus("Ledger & cashflow synchronized");
+        setStatus("Ledger synchronized");
         await loadDashboard(false);
         if (activeDrawerCustomerId) openCustomerDrawer(activeDrawerCustomerId);
       } catch (err) {
@@ -1122,11 +1446,19 @@
       const replyEl = document.getElementById("replyText");
       const waBox = document.getElementById("whatsappAction");
       const promptTag = document.getElementById("lastPromptTag");
+      const warnBanner = document.getElementById("creditLimitWarningBanner");
 
       card.classList.remove("hidden");
       if (promptLabel) {
         promptTag.textContent = `Input: "${promptLabel}"`;
         promptTag.classList.remove("hidden");
+      }
+
+      const lowerText = text.toLowerCase();
+      if (lowerText.includes("credit limit") || lowerText.includes("exceed") || lowerText.includes("limit se zyada")) {
+        warnBanner.classList.remove("hidden");
+      } else {
+        warnBanner.classList.add("hidden");
       }
 
       const waMatch = text.match(/(https:\/\/wa\.me\/[^\s)]+)/);
@@ -1207,6 +1539,7 @@
 
       const totalUdhaar = customers.reduce((sum, c) => sum + Number(c.udhaar_balance || 0), 0);
       const activeDebtors = customers.filter((c) => Number(c.udhaar_balance || 0) > 0).length;
+      const overLimitCount = customers.filter((c) => getCreditStatus(c).isOver).length;
 
       const cashSales = transactions.filter((t) => t.tx_type === "cash_sale");
       const receipts = transactions.filter((t) => t.tx_type === "udhaar_payment");
@@ -1222,7 +1555,16 @@
       const netCashDrawer = totalInflows - totalPurchases;
 
       document.getElementById("kpiUdhaar").textContent = `PKR ${totalUdhaar.toLocaleString()}`;
-      document.getElementById("kpiUdhaarSub").textContent = `${activeDebtors} open account${activeDebtors === 1 ? "" : "s"}`;
+      const riskPill = document.getElementById("kpiRiskPill");
+      if (overLimitCount > 0) {
+        riskPill.textContent = `${overLimitCount} OVER LIMIT`;
+        riskPill.className = "text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200";
+        document.getElementById("kpiUdhaarSub").textContent = `${activeDebtors} open • ${overLimitCount} exceeded limit`;
+      } else {
+        riskPill.textContent = "DUE";
+        riskPill.className = "text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200/80";
+        document.getElementById("kpiUdhaarSub").textContent = `${activeDebtors} open account${activeDebtors === 1 ? "" : "s"}`;
+      }
 
       document.getElementById("kpiCash").textContent = `PKR ${totalInflows.toLocaleString()}`;
       document.getElementById("kpiCashSub").textContent = `${cashSales.length} sales • ${receipts.length} receipts`;
@@ -1234,7 +1576,6 @@
       netEl.textContent = `${netCashDrawer < 0 ? "-" : ""}PKR ${Math.abs(netCashDrawer).toLocaleString()}`;
       netEl.className = `font-mono text-xl font-semibold mt-2.5 tabular-nums ${netCashDrawer < 0 ? "text-rose-700" : "text-emerald-700"}`;
 
-      // Low-Stock Quick Panel
       const lowStockItems = inventory.filter(
         (i) => Number(i.quantity || 0) <= Number(i.low_stock_threshold ?? 5)
       );
@@ -1256,7 +1597,6 @@
         `).join("");
       }
 
-      // Render Cashflow Bar Chart
       const ctx = document.getElementById("cashflowChart");
       if (ctx && typeof Chart !== "undefined") {
         if (cashflowChartInstance) cashflowChartInstance.destroy();
@@ -1323,28 +1663,39 @@
       document.getElementById("stockRecCountBadge").textContent = `${filteredStockRecords.length} record${filteredStockRecords.length === 1 ? "" : "s"}`;
       document.getElementById("txCountBadge").textContent = `${filteredTxs.length} entr${filteredTxs.length === 1 ? "y" : "ies"}`;
 
-      // 1. Customers Table
+      // 1. Customers Table (With Credit Limit Utilization Meter & Risk Badges)
       const custBody = document.getElementById("customersTableBody");
       if (filteredCustomers.length === 0) {
         custBody.innerHTML = `<tr><td colspan="3" class="py-8 text-center text-xs text-zinc-400">No customer accounts found</td></tr>`;
       } else {
         custBody.innerHTML = filteredCustomers.map((c) => {
-          const bal = Number(c.udhaar_balance || 0);
+          const cs = getCreditStatus(c);
           const waUrl = buildDirectWhatsAppUrl(c);
-          const phoneSub = c.phone
-            ? `<span class="text-zinc-500">${escapeHtml(c.phone)}</span>`
-            : `<span class="text-zinc-400">No phone • Click to add</span>`;
+          const riskTag = cs.isOver
+            ? `<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-mono text-[10px] font-semibold">Over Limit</span>`
+            : cs.isNear
+              ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-mono text-[10px] font-semibold">Near Limit</span>`
+              : "";
+          const barColor = cs.isOver ? "bg-rose-500" : cs.isNear ? "bg-amber-500" : "bg-emerald-500";
+          const balColor = cs.isOver ? "text-rose-700" : cs.bal > 0 ? "text-amber-700" : "text-emerald-700";
+
           return `
             <tr onclick="openCustomerDrawer('${escapeHtml(c.id)}')" class="hover:bg-zinc-50 cursor-pointer transition">
               <td class="py-3 px-5">
                 <div class="font-medium text-zinc-900 text-xs sm:text-sm flex items-center gap-1.5">
                   <span>${escapeHtml(c.name)}</span>
+                  ${riskTag}
                   <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-zinc-400"></i>
                 </div>
-                <div class="text-[11px] font-mono mt-0.5">${phoneSub}</div>
+                <div class="mt-1.5 flex items-center gap-2 max-w-[190px]">
+                  <div class="flex-1 h-1.5 rounded-full bg-zinc-200 overflow-hidden">
+                    <div class="h-full rounded-full ${barColor}" style="width: ${cs.pct}%"></div>
+                  </div>
+                  <span class="font-mono text-[10px] text-zinc-400 shrink-0">Lim ${(cs.limit / 1000).toFixed(cs.limit % 1000 === 0 ? 0 : 1)}k</span>
+                </div>
               </td>
-              <td class="py-3 px-4 text-right font-mono text-xs sm:text-sm font-medium ${bal > 0 ? "text-amber-700" : "text-emerald-700"} tabular-nums">
-                ${bal.toLocaleString()}
+              <td class="py-3 px-4 text-right font-mono text-xs sm:text-sm font-semibold ${balColor} tabular-nums">
+                ${cs.bal.toLocaleString()}
               </td>
               <td class="py-3 px-5 text-right" onclick="event.stopPropagation()">
                 <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer"
