@@ -3,140 +3,616 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HisaabBol (حساب بول) — Voice-First AI Khata</title>
+  <title>HisaabBol — Commercial Khata & Inventory Ledger</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Nastaliq+Urdu:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+            urdu: ['"Noto Nastaliq Urdu"', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #FAFAFA;
+      color: #18181B;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes recordDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+    .rec-blink {
+      animation: recordDot 1.1s ease-in-out infinite;
+    }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
-  <div class="max-w-5xl mx-auto px-4 py-6">
-    <!-- Header -->
-    <header class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-800">
-      <div>
-        <div class="flex items-center gap-3">
-          <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-            DevFest Pakistan 2026
-          </span>
-          <span id="serverBadge" class="px-2.5 py-1 text-xs font-medium rounded-full bg-slate-800 text-slate-400">
-            Connecting...
-          </span>
+<body class="min-h-screen flex bg-[#FAFAFA] text-zinc-900 antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- Left Enterprise Navigation Sidebar -->
+  <aside class="hidden md:flex md:w-60 md:flex-col md:fixed md:inset-y-0 bg-white border-r border-zinc-200/90 z-30">
+    <!-- Brand Header -->
+    <div class="h-14 px-5 flex items-center justify-between border-b border-zinc-200/80">
+      <div class="flex items-center gap-2.5">
+        <div class="w-7 h-7 rounded-md bg-zinc-900 text-white flex items-center justify-center font-mono text-xs font-bold tracking-tighter">
+          HB
         </div>
-        <h1 class="text-2xl sm:text-3xl font-bold mt-2 tracking-tight">
-          HisaabBol <span class="text-emerald-400 font-normal">حساب بول</span>
-        </h1>
-        <p class="text-sm text-slate-400 mt-0.5">
-          Voice-first AI Khata &amp; Kiryana Inventory Munshi (Urdu • Punjabi • English)
-        </p>
+        <div class="flex items-baseline gap-2">
+          <span class="font-semibold text-sm tracking-tight text-zinc-900">HisaabBol</span>
+          <span class="font-urdu text-xs text-zinc-500 leading-loose">حساب بول</span>
+        </div>
       </div>
-      <button onclick="loadDashboard()" class="px-3.5 py-2 text-sm rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-        Refresh Khata
+    </div>
+
+    <!-- Store Switcher / Context -->
+    <div class="px-3 py-3 border-b border-zinc-100">
+      <div class="px-2.5 py-2 rounded-lg bg-zinc-50 border border-zinc-200/70 flex items-center justify-between">
+        <div class="min-w-0">
+          <p class="text-xs font-semibold text-zinc-800 truncate">Main Kiryana Ledger</p>
+          <p class="text-[11px] text-zinc-500 font-mono">PKR • FY 2026</p>
+        </div>
+        <span id="sidebarDot" class="w-2 h-2 rounded-full bg-zinc-300 shrink-0" title="API Status"></span>
+      </div>
+    </div>
+
+    <!-- Navigation Links -->
+    <nav class="flex-1 px-3 py-4 space-y-1">
+      <p class="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-2">Ledger Views</p>
+      <button onclick="switchView('overview')" id="nav-overview"
+        class="nav-item w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium bg-zinc-100 text-zinc-900 transition">
+        <span class="flex items-center gap-2.5">
+          <i data-lucide="layout-grid" class="w-4 h-4 text-zinc-700"></i>
+          Executive Overview
+        </span>
       </button>
+
+      <button onclick="switchView('customers')" id="nav-customers"
+        class="nav-item w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 transition">
+        <span class="flex items-center gap-2.5">
+          <i data-lucide="users" class="w-4 h-4 text-zinc-400"></i>
+          Receivables (Khata)
+        </span>
+        <span id="navCustCount" class="font-mono text-[11px] text-zinc-400">0</span>
+      </button>
+
+      <button onclick="switchView('inventory')" id="nav-inventory"
+        class="nav-item w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 transition">
+        <span class="flex items-center gap-2.5">
+          <i data-lucide="package" class="w-4 h-4 text-zinc-400"></i>
+          Stock &amp; Movements
+        </span>
+        <span id="navInvCount" class="font-mono text-[11px] text-zinc-400">0</span>
+      </button>
+
+      <button onclick="switchView('transactions')" id="nav-transactions"
+        class="nav-item w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 transition">
+        <span class="flex items-center gap-2.5">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4 text-zinc-400"></i>
+          Journal Entries
+        </span>
+        <span id="navTxCount" class="font-mono text-[11px] text-zinc-400">0</span>
+      </button>
+    </nav>
+
+    <!-- Bottom Utilities -->
+    <div class="p-3 border-t border-zinc-200/80 space-y-1.5">
+      <button onclick="openManualModal()"
+        class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium transition">
+        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+        <span>Record Manual Entry</span>
+      </button>
+      <button onclick="exportLedgerCSV()"
+        class="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-200 text-xs font-medium transition">
+        <i data-lucide="download" class="w-3.5 h-3.5 text-zinc-500"></i>
+        <span>Export Ledger (.CSV)</span>
+      </button>
+      <button onclick="exportStockCSV()"
+        class="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-200 text-xs font-medium transition">
+        <i data-lucide="archive" class="w-3.5 h-3.5 text-zinc-500"></i>
+        <span>Export Stock Log (.CSV)</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content Shell -->
+  <div class="flex-1 md:pl-60 flex flex-col min-w-0">
+
+    <!-- Top Utility Header -->
+    <header class="sticky top-0 z-20 h-14 bg-white/90 backdrop-blur-md border-b border-zinc-200/80 px-4 sm:px-8 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="md:hidden w-7 h-7 rounded-md bg-zinc-900 text-white flex items-center justify-center font-mono text-xs font-bold">
+          HB
+        </div>
+        <div>
+          <h1 id="pageTitle" class="text-sm font-semibold text-zinc-900">Executive Overview</h1>
+        </div>
+        <span id="serverBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium bg-zinc-100 text-zinc-600 border border-zinc-200">
+          <span id="serverDot" class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
+          <span id="serverText">Connecting</span>
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="openManualModal()" class="md:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>Entry</span>
+        </button>
+        <button onclick="loadDashboard(true)"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-200 text-xs font-medium transition">
+          <i id="refreshIcon" data-lucide="refresh-cw" class="w-3.5 h-3.5 text-zinc-500"></i>
+          <span>Sync</span>
+        </button>
+      </div>
     </header>
 
-    <!-- Voice & Command Console -->
-    <section class="mt-6 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
-      <div class="flex flex-col items-center text-center">
-        <button id="micBtn" onclick="toggleRecording()"
-          class="w-24 h-24 rounded-full bg-emerald-600 hover:bg-emerald-500 active:scale-95 flex flex-col items-center justify-center shadow-lg shadow-emerald-950/60 transition-all focus:outline-none focus:ring-4 focus:ring-emerald-500/40">
-          <svg id="micIcon" class="w-9 h-9 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
-          </svg>
-          <span id="micLabel" class="text-[11px] font-semibold mt-1 uppercase tracking-wider">Bolain</span>
+    <!-- Workspace Body -->
+    <main class="max-w-6xl w-full mx-auto px-4 sm:px-8 py-6 space-y-6">
+
+      <!-- Executive AI Dictation, Parchi Scanner & Command Bar -->
+      <section class="bg-white border border-zinc-200 rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+        <div class="p-4 sm:p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center justify-center w-5 h-5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <i data-lucide="sparkles" class="w-3 h-3"></i>
+              </span>
+              <span class="text-xs font-semibold text-zinc-800">AI Munshi Command, Dictation &amp; Parchi Scanner</span>
+              <span class="hidden lg:inline text-[11px] text-zinc-400">— Urdu/English voice, text, or supplier bill photo</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="recordingTimer" class="hidden font-mono text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded tabular-nums">
+                REC 00:00
+              </span>
+              <span id="statusText" class="text-xs text-zinc-500">Ready for entry</span>
+            </div>
+          </div>
+
+          <!-- Unified Command Input + Dictate + Scan Parchi Trigger -->
+          <form onsubmit="handleTextSubmit(event)" class="flex flex-col sm:flex-row gap-2">
+            <div class="relative flex-1 flex items-center">
+              <button type="button" id="micBtn" onclick="toggleRecording()"
+                class="ml-1.5 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium transition shrink-0">
+                <span id="micDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span id="micLabel">Dictate</span>
+              </button>
+
+              <input type="file" id="parchiInput" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event)" />
+              <button type="button" onclick="document.getElementById('parchiInput').click()"
+                title="Upload or snap a supplier bill / handwritten parchi"
+                class="ml-1.5 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-zinc-100 text-zinc-700 border border-zinc-200 text-xs font-medium transition shrink-0">
+                <i data-lucide="camera" class="w-3.5 h-3.5 text-zinc-500"></i>
+                <span>Scan Parchi</span>
+              </button>
+
+              <input id="textInput" type="text" autocomplete="off"
+                placeholder='Enter transaction or restock (e.g., "20 kilo chawal stock mein add karo")...'
+                class="w-full pl-3 pr-3 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 bg-transparent focus:outline-none" />
+              <div class="absolute inset-0 -z-10 rounded-lg border border-zinc-200 bg-zinc-50/50 pointer-events-none"></div>
+            </div>
+            <button type="submit" id="sendBtn"
+              class="px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold tracking-wide transition shrink-0 flex items-center justify-center gap-1.5">
+              <span>Post Entry</span>
+              <i data-lucide="corner-down-left" class="w-3.5 h-3.5"></i>
+            </button>
+          </form>
+
+          <!-- Subtle Sample Commands Row -->
+          <div class="mt-3 pt-3 border-t border-zinc-100 flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] text-zinc-400 mr-1">Templates:</span>
+            <button type="button" onclick="sendQuickCommand('Bilal ne 500 rupay udhaar wapas kar diye')"
+              class="px-2.5 py-1 rounded-md bg-zinc-50 hover:bg-zinc-100 text-zinc-600 border border-zinc-200/80 text-[11px] transition">
+              Record Payment (Bilal Rs. 500)
+            </button>
+            <button type="button" onclick="sendQuickCommand('5 kilo cheeni 750 rupay cash bik gayi')"
+              class="px-2.5 py-1 rounded-md bg-zinc-50 hover:bg-zinc-100 text-zinc-600 border border-zinc-200/80 text-[11px] transition">
+              Cash Sale (5kg Cheeni)
+            </button>
+            <button type="button" onclick="sendQuickCommand('25 kilo atta aur 15 kilo chini naya stock add karo')"
+              class="px-2.5 py-1 rounded-md bg-zinc-50 hover:bg-zinc-100 text-zinc-600 border border-zinc-200/80 text-[11px] transition">
+              Restock (25kg Atta + 15kg Chini)
+            </button>
+            <button type="button" onclick="sendQuickCommand('Salman ko payment ka WhatsApp reminder bana do')"
+              class="px-2.5 py-1 rounded-md bg-zinc-50 hover:bg-zinc-100 text-zinc-600 border border-zinc-200/80 text-[11px] transition">
+              Payment Notice (Salman)
+            </button>
+          </div>
+        </div>
+
+        <!-- Execution Receipt Drawer (Appears after AI runs) -->
+        <div id="replyCard" class="hidden border-t border-zinc-200 bg-zinc-50/80 px-4 sm:px-5 py-3.5 rounded-b-xl">
+          <div class="flex items-start justify-between gap-4">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                  <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                  Entry Verified
+                </span>
+                <span id="lastPromptTag" class="hidden font-mono text-[11px] text-zinc-400 truncate"></span>
+              </div>
+              <p id="replyText" class="text-sm text-zinc-800 whitespace-pre-line break-words leading-relaxed"></p>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <div id="whatsappAction" class="hidden"></div>
+              <button type="button" onclick="speakReply()" title="Read confirmation aloud"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white hover:bg-zinc-100 text-zinc-700 border border-zinc-200 text-xs font-medium transition">
+                <i data-lucide="volume-2" class="w-3.5 h-3.5 text-zinc-500"></i>
+                <span>Audio</span>
+              </button>
+              <button type="button" onclick="document.getElementById('replyCard').classList.add('hidden')"
+                class="p-1.5 rounded-md text-zinc-400 hover:text-zinc-600 hover:bg-zinc-200/50">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Financial KPI Summary Strip -->
+      <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white border border-zinc-200 rounded-xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-zinc-500">Accounts Receivable (Udhaar)</span>
+            <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200/80">OUTSTANDING</span>
+          </div>
+          <p id="kpiUdhaar" class="font-mono text-2xl font-semibold text-zinc-900 mt-2.5 tabular-nums">PKR 0</p>
+          <p id="kpiUdhaarSub" class="text-xs text-zinc-500 mt-1">0 active customer accounts</p>
+        </div>
+
+        <div class="bg-white border border-zinc-200 rounded-xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-zinc-500">Settled Cash Revenue</span>
+            <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200/80">SETTLED</span>
+          </div>
+          <p id="kpiCash" class="font-mono text-2xl font-semibold text-zinc-900 mt-2.5 tabular-nums">PKR 0</p>
+          <p id="kpiCashSub" class="text-xs text-zinc-500 mt-1">0 cash transactions</p>
+        </div>
+
+        <div class="bg-white border border-zinc-200 rounded-xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-zinc-500">Low-Stock SKUs</span>
+            <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600 border border-zinc-200">INVENTORY</span>
+          </div>
+          <p id="kpiLowStock" class="font-mono text-2xl font-semibold text-zinc-900 mt-2.5 tabular-nums">0</p>
+          <p id="kpiLowStockSub" class="text-xs text-zinc-500 mt-1">All SKUs above reorder point</p>
+        </div>
+      </section>
+
+      <!-- Ledger Filter & View Controls -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- View Switcher Pills -->
+        <div class="inline-flex p-1 rounded-lg bg-zinc-200/60 border border-zinc-200/80 self-start">
+          <button onclick="switchView('overview')" id="tab-overview"
+            class="tab-btn px-3 py-1 rounded-md text-xs font-medium bg-white text-zinc-900 shadow-sm transition">
+            All Ledgers
+          </button>
+          <button onclick="switchView('customers')" id="tab-customers"
+            class="tab-btn px-3 py-1 rounded-md text-xs font-medium text-zinc-600 hover:text-zinc-900 transition">
+            Receivables
+          </button>
+          <button onclick="switchView('inventory')" id="tab-inventory"
+            class="tab-btn px-3 py-1 rounded-md text-xs font-medium text-zinc-600 hover:text-zinc-900 transition">
+            Stock &amp; Movements
+          </button>
+          <button onclick="switchView('transactions')" id="tab-transactions"
+            class="tab-btn px-3 py-1 rounded-md text-xs font-medium text-zinc-600 hover:text-zinc-900 transition">
+            Journal
+          </button>
+        </div>
+
+        <!-- Search Input -->
+        <div class="relative w-full sm:w-64">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="searchInput" type="text" oninput="renderFilteredLedger()"
+            placeholder="Filter customer, SKU, or stock log..."
+            class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs text-zinc-900 placeholder-zinc-400 focus:outline-none focus:border-zinc-400 transition" />
+        </div>
+      </div>
+
+      <!-- TWO-COLUMN TABLES: Customer Receivables & Current Inventory SKUs -->
+      <div id="splitTablesGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Customer Receivables Table -->
+        <section id="section-customers" class="bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+          <div class="px-5 py-3.5 border-b border-zinc-200 flex items-center justify-between">
+            <div>
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-700">Customer Receivables (Khata)</h2>
+            </div>
+            <span id="custCountBadge" class="font-mono text-[11px] text-zinc-500">0 accounts</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-zinc-200 bg-zinc-50/70 text-[11px] font-medium text-zinc-500 uppercase tracking-wider">
+                  <th class="py-2.5 px-5">Account</th>
+                  <th class="py-2.5 px-4 text-right">Balance (PKR)</th>
+                  <th class="py-2.5 px-5 text-right">Notice</th>
+                </tr>
+              </thead>
+              <tbody id="customersTableBody" class="divide-y divide-zinc-100 text-sm">
+                <tr><td colspan="3" class="py-8 text-center text-xs text-zinc-400">Loading accounts...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Current Inventory Stock Table -->
+        <section id="section-inventory" class="bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+          <div class="px-5 py-3.5 border-b border-zinc-200 flex items-center justify-between">
+            <div>
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-700">Current Inventory On-Hand</h2>
+            </div>
+            <span id="invCountBadge" class="font-mono text-[11px] text-zinc-500">0 SKUs</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-zinc-200 bg-zinc-50/70 text-[11px] font-medium text-zinc-500 uppercase tracking-wider">
+                  <th class="py-2.5 px-5">SKU / Item</th>
+                  <th class="py-2.5 px-4 text-right">On Hand</th>
+                  <th class="py-2.5 px-5 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody id="inventoryTableBody" class="divide-y divide-zinc-100 text-sm">
+                <tr><td colspan="3" class="py-8 text-center text-xs text-zinc-400">Loading inventory...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- ALL STOCK MOVEMENT RECORDS TABLE -->
+      <section id="section-stock-records" class="bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+        <div class="px-5 py-3.5 border-b border-zinc-200 flex items-center justify-between">
+          <div>
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-700">All Stock Records (Stock-In &amp; Dispatch Audit Log)</h2>
+          </div>
+          <div class="flex items-center gap-3">
+            <button onclick="exportStockCSV()" class="text-[11px] font-medium text-zinc-600 hover:text-zinc-900 underline underline-offset-2">
+              Export CSV
+            </button>
+            <span id="stockRecCountBadge" class="font-mono text-[11px] text-zinc-500">0 records</span>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-zinc-200 bg-zinc-50/70 text-[11px] font-medium text-zinc-500 uppercase tracking-wider">
+                <th class="py-2.5 px-5">Movement</th>
+                <th class="py-2.5 px-4">Item SKU</th>
+                <th class="py-2.5 px-4 hidden sm:table-cell">Source / Note</th>
+                <th class="py-2.5 px-4 text-right">Qty Delta</th>
+                <th class="py-2.5 px-4 text-right">Balance After</th>
+                <th class="py-2.5 px-5 text-right hidden md:table-cell">Date</th>
+              </tr>
+            </thead>
+            <tbody id="stockRecordsTableBody" class="divide-y divide-zinc-100 text-sm">
+              <tr><td colspan="6" class="py-8 text-center text-xs text-zinc-400">Loading stock records...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- JOURNAL ENTRIES AUDIT TABLE -->
+      <section id="section-transactions" class="bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+        <div class="px-5 py-3.5 border-b border-zinc-200 flex items-center justify-between">
+          <div>
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-700">General Ledger Journal</h2>
+          </div>
+          <span id="txCountBadge" class="font-mono text-[11px] text-zinc-500">0 entries</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-zinc-200 bg-zinc-50/70 text-[11px] font-medium text-zinc-500 uppercase tracking-wider">
+                <th class="py-2.5 px-5">Entry Type</th>
+                <th class="py-2.5 px-4">Particulars / Description</th>
+                <th class="py-2.5 px-4 hidden sm:table-cell">Date</th>
+                <th class="py-2.5 px-5 text-right">Amount (PKR)</th>
+              </tr>
+            </thead>
+            <tbody id="transactionsTableBody" class="divide-y divide-zinc-100 text-sm">
+              <tr><td colspan="4" class="py-8 text-center text-xs text-zinc-400">Loading journal entries...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Manual Entry Modal (Supports Credit, Cash, Payment & Stock-In) -->
+  <div id="manualModal" class="hidden fixed inset-0 z-50 bg-zinc-950/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white border border-zinc-200 rounded-xl max-w-md w-full shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-zinc-200 flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-zinc-900">Record Manual Ledger Entry</h3>
+        <button onclick="closeManualModal()" class="text-zinc-400 hover:text-zinc-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
         </button>
-
-        <p id="statusText" class="mt-3 text-sm text-slate-300 font-medium">
-          Tap the mic and speak in Urdu — e.g. "Bilal ne 500 udhaar wapas kiye"
-        </p>
-
-        <!-- Text Fallback Input -->
-        <form onsubmit="handleTextSubmit(event)" class="w-full max-w-2xl mt-4 flex gap-2">
-          <input id="textInput" type="text"
-            placeholder="Ya yahan likhein: e.g. 2 kilo cheeni 320 cash bik gayi..."
-            class="flex-1 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
-          <button type="submit" id="sendBtn"
-            class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold text-white transition">
-            Send
+      </div>
+      <form onsubmit="submitManualEntry(event)" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-zinc-700 mb-1">Entry Type</label>
+          <select id="manualType" onchange="toggleManualFields()" class="w-full px-3 py-2 rounded-lg border border-zinc-200 text-xs text-zinc-900 bg-white focus:outline-none focus:border-zinc-400">
+            <option value="udhaar_sale">Credit Sale (Udhaar Diya)</option>
+            <option value="udhaar_payment">Payment Received (Udhaar Wapsi)</option>
+            <option value="cash_sale">Cash Sale (Naqad Bikri)</option>
+            <option value="stock_in">Stock Restock (Maal Stock-In)</option>
+          </select>
+        </div>
+        <div id="manualFinanceFields" class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-zinc-700 mb-1">Customer Name</label>
+            <input id="manualCustomer" type="text" placeholder="e.g. Salman"
+              class="w-full px-3 py-2 rounded-lg border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:border-zinc-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-700 mb-1">Amount (PKR)</label>
+            <input id="manualAmount" type="number" min="1" placeholder="1500"
+              class="w-full px-3 py-2 rounded-lg border border-zinc-200 text-xs font-mono text-zinc-900 focus:outline-none focus:border-zinc-400" />
+          </div>
+        </div>
+        <div>
+          <label id="manualItemLabel" class="block text-xs font-medium text-zinc-700 mb-1">Item &amp; Quantity Details</label>
+          <input id="manualItem" type="text" required placeholder="e.g. 10 kilo atta"
+            class="w-full px-3 py-2 rounded-lg border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:border-zinc-400" />
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeManualModal()"
+            class="px-3.5 py-2 rounded-lg border border-zinc-200 text-xs font-medium text-zinc-600 hover:bg-zinc-50">
+            Cancel
           </button>
-        </form>
-
-        <!-- Quick Demo Commands -->
-        <div class="flex flex-wrap justify-center gap-2 mt-3">
-          <button onclick="sendQuickCommand('Bilal ne 500 rupay udhaar wapas kar diye')"
-            class="text-xs px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
-            "Bilal ne 500 udhaar wapas kiye"
-          </button>
-          <button onclick="sendQuickCommand('5 kilo cheeni 750 rupay cash bik gayi')"
-            class="text-xs px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
-            "5 kilo cheeni 750 cash bik gayi"
-          </button>
-          <button onclick="sendQuickCommand('Aaj ki total sale aur sab se zyada udhaar kis pe hai?')"
-            class="text-xs px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
-            "Aaj ki total sale aur udhaar?"
-          </button>
-          <button onclick="sendQuickCommand('Salman ko payment ka WhatsApp reminder bana do')"
-            class="text-xs px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
-            "Salman WhatsApp reminder"
+          <button type="submit"
+            class="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold">
+            Post to Ledger
           </button>
         </div>
-      </div>
-
-      <!-- AI Munshi Reply Box -->
-      <div id="replyCard" class="hidden mt-5 p-4 rounded-xl bg-slate-950 border border-emerald-500/40">
-        <div class="flex items-center justify-between gap-2 mb-1.5">
-          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Munshi Reply</span>
-          <button onclick="speakReply()" class="text-xs px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200">
-            Listen
-          </button>
-        </div>
-        <p id="replyText" class="text-sm sm:text-base text-slate-100 whitespace-pre-line leading-relaxed"></p>
-        <div id="whatsappAction" class="mt-3 hidden"></div>
-      </div>
-    </section>
-
-    <!-- KPI Summary Cards -->
-    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-        <p class="text-xs uppercase tracking-wider text-slate-400">Total Udhaar (Receivable)</p>
-        <p id="kpiUdhaar" class="text-2xl font-bold text-amber-400 mt-1">Rs. 0</p>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-        <p class="text-xs uppercase tracking-wider text-slate-400">Cash Sales Logged</p>
-        <p id="kpiCash" class="text-2xl font-bold text-emerald-400 mt-1">Rs. 0</p>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-        <p class="text-xs uppercase tracking-wider text-slate-400">Low Stock Alerts</p>
-        <p id="kpiLowStock" class="text-2xl font-bold text-rose-400 mt-1">0 Items</p>
-      </div>
-    </section>
-
-    <!-- Live Ledger Grid -->
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
-      <!-- Customer Udhaar Khata -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-        <h2 class="text-base font-semibold text-white mb-3">Customer Udhaar Khata</h2>
-        <div id="customersList" class="space-y-2.5 text-sm text-slate-400">No customers yet.</div>
-      </div>
-
-      <!-- Inventory Stock -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-        <h2 class="text-base font-semibold text-white mb-3">Kiryana Inventory</h2>
-        <div id="inventoryList" class="space-y-2.5 text-sm text-slate-400">No inventory items yet.</div>
-      </div>
-
-      <!-- Recent Transactions -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-        <h2 class="text-base font-semibold text-white mb-3">Recent Transactions</h2>
-        <div id="transactionsList" class="space-y-2.5 text-sm text-slate-400">No transactions yet.</div>
-      </div>
-    </section>
+      </form>
+    </div>
   </div>
 
   <script>
-    // Change this URL after deploying backend to Google Cloud Run
+    // Update this URL once deployed to Google Cloud Run
     const API_BASE = "http://127.0.0.1:8000";
 
     let mediaRecorder = null;
     let audioChunks = [];
     let isRecording = false;
     let latestReply = "";
+    let timerInterval = null;
+    let recordingSeconds = 0;
+    let currentView = "overview";
+    let ledgerState = { customers: [], inventory: [], transactions: [], stock_records: [] };
+
+    lucide.createIcons();
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function switchView(view) {
+      currentView = view;
+      const titles = {
+        overview: "Executive Overview",
+        customers: "Customer Receivables (Khata)",
+        inventory: "Inventory Stock & Movement Records",
+        transactions: "General Ledger Journal"
+      };
+      document.getElementById("pageTitle").textContent = titles[view] || "Executive Overview";
+
+      document.querySelectorAll(".nav-item").forEach((el) => {
+        el.className = "nav-item w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 transition";
+      });
+      const activeNav = document.getElementById(`nav-${view}`);
+      if (activeNav) {
+        activeNav.className = "nav-item w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium bg-zinc-100 text-zinc-900 transition";
+      }
+
+      document.querySelectorAll(".tab-btn").forEach((el) => {
+        el.className = "tab-btn px-3 py-1 rounded-md text-xs font-medium text-zinc-600 hover:text-zinc-900 transition";
+      });
+      const activeTab = document.getElementById(`tab-${view}`);
+      if (activeTab) {
+        activeTab.className = "tab-btn px-3 py-1 rounded-md text-xs font-medium bg-white text-zinc-900 shadow-sm transition";
+      }
+
+      const secCust = document.getElementById("section-customers");
+      const secInv = document.getElementById("section-inventory");
+      const secStockRec = document.getElementById("section-stock-records");
+      const secTx = document.getElementById("section-transactions");
+      const splitGrid = document.getElementById("splitTablesGrid");
+
+      if (view === "overview") {
+        splitGrid.className = "grid grid-cols-1 lg:grid-cols-2 gap-6";
+        secCust.classList.remove("hidden");
+        secInv.classList.remove("hidden");
+        secStockRec.classList.remove("hidden");
+        secTx.classList.remove("hidden");
+      } else if (view === "customers") {
+        splitGrid.className = "grid grid-cols-1 gap-6";
+        secCust.classList.remove("hidden");
+        secInv.classList.add("hidden");
+        secStockRec.classList.add("hidden");
+        secTx.classList.add("hidden");
+      } else if (view === "inventory") {
+        splitGrid.className = "grid grid-cols-1 gap-6";
+        secCust.classList.add("hidden");
+        secInv.classList.remove("hidden");
+        secStockRec.classList.remove("hidden");
+        secTx.classList.add("hidden");
+      } else if (view === "transactions") {
+        splitGrid.className = "hidden";
+        secStockRec.classList.add("hidden");
+        secTx.classList.remove("hidden");
+      }
+      renderFilteredLedger();
+    }
+
+    function openManualModal() {
+      document.getElementById("manualModal").classList.remove("hidden");
+      toggleManualFields();
+      lucide.createIcons();
+    }
+
+    function closeManualModal() {
+      document.getElementById("manualModal").classList.add("hidden");
+    }
+
+    function toggleManualFields() {
+      const type = document.getElementById("manualType").value;
+      const finFields = document.getElementById("manualFinanceFields");
+      const itemLabel = document.getElementById("manualItemLabel");
+      if (type === "stock_in") {
+        finFields.classList.add("hidden");
+        itemLabel.textContent = "Stock Item & Quantity to Add";
+      } else {
+        finFields.classList.remove("hidden");
+        itemLabel.textContent = "Item & Quantity Details";
+      }
+    }
+
+    async function submitManualEntry(e) {
+      e.preventDefault();
+      const type = document.getElementById("manualType").value;
+      const customer = document.getElementById("manualCustomer").value.trim();
+      const amount = document.getElementById("manualAmount").value.trim();
+      const item = document.getElementById("manualItem").value.trim();
+
+      let command = "";
+      if (type === "stock_in") {
+        command = `Stock mein ${item} add karo (Manual restock)`;
+      } else if (type === "udhaar_sale") {
+        command = `${customer || "Customer"} ne ${amount || 0} rupay ka ${item} udhaar liya hai`;
+      } else if (type === "udhaar_payment") {
+        command = `${customer || "Customer"} ne ${amount || 0} rupay udhaar wapas kar diye (${item})`;
+      } else {
+        command = `${item} ${amount || 0} rupay cash bik gayi`;
+      }
+
+      closeManualModal();
+      document.getElementById("manualCustomer").value = "";
+      document.getElementById("manualAmount").value = "";
+      document.getElementById("manualItem").value = "";
+      await sendQuickCommand(command);
+    }
 
     async function toggleRecording() {
       if (isRecording) {
@@ -155,35 +631,60 @@
 
         mediaRecorder.onstop = async () => {
           isRecording = false;
+          stopTimer();
           updateMicUI(false);
           stream.getTracks().forEach((track) => track.stop());
 
           const blob = new Blob(audioChunks, { type: mimeType || "audio/webm" });
           const formData = new FormData();
           formData.append("audio", blob, "command.webm");
-          await sendCommand(formData, "Voice command bhej diya gaya hai...");
+          await sendCommand(formData, `Audio dictation (${formatSeconds(recordingSeconds)})`);
         };
 
         mediaRecorder.start();
         isRecording = true;
+        startTimer();
         updateMicUI(true);
       } catch (err) {
-        setStatus("Microphone access denied. Please allow mic permission or type below.", true);
+        setStatus("Microphone permission required for voice dictation.", true);
       }
+    }
+
+    function formatSeconds(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function startTimer() {
+      recordingSeconds = 0;
+      const timerEl = document.getElementById("recordingTimer");
+      timerEl.textContent = "REC 00:00";
+      timerEl.classList.remove("hidden");
+      timerInterval = setInterval(() => {
+        recordingSeconds++;
+        timerEl.textContent = `REC ${formatSeconds(recordingSeconds)}`;
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+      document.getElementById("recordingTimer").classList.add("hidden");
     }
 
     function updateMicUI(recording) {
       const btn = document.getElementById("micBtn");
+      const dot = document.getElementById("micDot");
       const label = document.getElementById("micLabel");
       if (recording) {
-        btn.classList.remove("bg-emerald-600", "hover:bg-emerald-500");
-        btn.classList.add("bg-rose-600", "animate-pulse");
+        btn.className = "ml-1.5 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium transition shrink-0";
+        dot.className = "w-2 h-2 rounded-full bg-white rec-blink";
         label.textContent = "Stop";
-        setStatus("Listening... Bolne ke baad Stop dabayein.");
+        setStatus("Recording voice entry...");
       } else {
-        btn.classList.remove("bg-rose-600", "animate-pulse");
-        btn.classList.add("bg-emerald-600", "hover:bg-emerald-500");
-        label.textContent = "Bolain";
+        btn.className = "ml-1.5 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium transition shrink-0";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        label.textContent = "Dictate";
       }
     }
 
@@ -196,61 +697,90 @@
       await sendQuickCommand(text);
     }
 
+    async function handleImageUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const optionalNote = document.getElementById("textInput").value.trim();
+      document.getElementById("textInput").value = "";
+
+      const formData = new FormData();
+      formData.append("image", file, file.name);
+      if (optionalNote) formData.append("text", optionalNote);
+
+      e.target.value = "";
+      await sendCommand(formData, `Parchi Scan: ${file.name}`);
+    }
+
     async function sendQuickCommand(text) {
       const formData = new FormData();
       formData.append("text", text);
-      await sendCommand(formData, `"${text}"`);
+      await sendCommand(formData, text);
     }
 
     async function sendCommand(formData, previewLabel) {
       const sendBtn = document.getElementById("sendBtn");
       sendBtn.disabled = true;
-      setStatus(`Processing: ${previewLabel} — AI Munshi kaam kar raha hai...`);
+      setStatus("Processing ledger & stock entry...");
 
       try {
         const res = await fetch(`${API_BASE}/api/command`, {
           method: "POST",
           body: formData
         });
-        if (!res.ok) throw new Error(`Server returned ${res.status}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         latestReply = data.reply || JSON.stringify(data);
-        showReply(latestReply);
-        setStatus("Done! Khata aur inventory update ho gayi.");
-        await loadDashboard();
+        showReply(latestReply, previewLabel);
+        setStatus("Ledger & stock synchronized");
+        await loadDashboard(false);
       } catch (err) {
-        setStatus(`Error: ${err.message}. Check that uvicorn is running on port 8000.`, true);
+        setStatus(`Backend unreachable (${err.message})`, true);
       } finally {
         sendBtn.disabled = false;
       }
     }
 
-    function showReply(text) {
+    function showReply(text, promptLabel) {
       const card = document.getElementById("replyCard");
       const replyEl = document.getElementById("replyText");
       const waBox = document.getElementById("whatsappAction");
+      const promptTag = document.getElementById("lastPromptTag");
 
       card.classList.remove("hidden");
-      replyEl.textContent = text;
+      if (promptLabel) {
+        promptTag.textContent = `Input: "${promptLabel}"`;
+        promptTag.classList.remove("hidden");
+      }
 
       const waMatch = text.match(/(https:\/\/wa\.me\/[^\s)]+)/);
+      const cleanText = text
+        .replace(/\[([^\]]+)\]\(https:\/\/wa\.me\/[^\s)]+\)/g, "")
+        .replace(/https:\/\/wa\.me\/[^\s)]+/g, "")
+        .replace(/:\s*$/, "")
+        .trim();
+
+      replyEl.textContent = cleanText || "Payment notice generated.";
+
       if (waMatch) {
         waBox.classList.remove("hidden");
         waBox.innerHTML = `
-          <a href="${waMatch[1]}" target="_blank" rel="noopener noreferrer"
-             class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">
-            Open &amp; Send on WhatsApp
+          <a href="${escapeHtml(waMatch[1])}" target="_blank" rel="noopener noreferrer"
+             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            <span>Send WhatsApp Notice</span>
           </a>`;
       } else {
         waBox.classList.add("hidden");
         waBox.innerHTML = "";
       }
+      lucide.createIcons();
     }
 
     function speakReply() {
       if (!latestReply || !("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(latestReply.replace(/https?:\/\/\S+/g, ""));
+      const cleanSpeech = latestReply.replace(/https?:\/\/\S+/g, "").replace(/\[|\]|\(|\)/g, "");
+      const utterance = new SpeechSynthesisUtterance(cleanSpeech);
       utterance.lang = "ur-PK";
       window.speechSynthesis.speak(utterance);
     }
@@ -258,108 +788,264 @@
     function setStatus(msg, isError = false) {
       const el = document.getElementById("statusText");
       el.textContent = msg;
-      el.className = `mt-3 text-sm font-medium ${isError ? "text-rose-400" : "text-slate-300"}`;
+      el.className = `text-xs ${isError ? "text-rose-600 font-medium" : "text-zinc-500"}`;
     }
 
-    async function loadDashboard() {
-      const badge = document.getElementById("serverBadge");
+    async function loadDashboard(animate = false) {
+      const dot = document.getElementById("serverDot");
+      const sideDot = document.getElementById("sidebarDot");
+      const text = document.getElementById("serverText");
+      const icon = document.getElementById("refreshIcon");
+      if (animate && icon) icon.classList.add("animate-spin");
+
       try {
         const res = await fetch(`${API_BASE}/api/dashboard`);
         if (!res.ok) throw new Error("Offline");
         const data = await res.json();
 
-        badge.textContent = "Backend Online";
-        badge.className = "px-2.5 py-1 text-xs font-medium rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30";
+        dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-500";
+        sideDot.className = "w-2 h-2 rounded-full bg-emerald-500";
+        text.textContent = "Connected";
 
-        const customers = data.customers || [];
-        const inventory = data.inventory || [];
-        const transactions = data.transactions || [];
+        ledgerState = {
+          customers: data.customers || [],
+          inventory: data.inventory || [],
+          transactions: data.transactions || [],
+          stock_records: data.stock_records || []
+        };
 
-        // Update KPIs
-        const totalUdhaar = customers.reduce((sum, c) => sum + Number(c.udhaar_balance || 0), 0);
-        const totalCash = transactions
-          .filter((t) => t.tx_type === "cash_sale")
-          .reduce((sum, t) => sum + Number(t.amount || 0), 0);
-        const lowStockItems = inventory.filter(
-          (i) => Number(i.quantity || 0) <= Number(i.low_stock_threshold ?? 5)
-        );
-
-        document.getElementById("kpiUdhaar").textContent = `Rs. ${totalUdhaar.toLocaleString()}`;
-        document.getElementById("kpiCash").textContent = `Rs. ${totalCash.toLocaleString()}`;
-        document.getElementById("kpiLowStock").textContent = `${lowStockItems.length} Item(s)`;
-
-        // Render Customers
-        const custEl = document.getElementById("customersList");
-        if (customers.length === 0) {
-          custEl.innerHTML = `<p class="text-slate-500">No customer udhaar records yet.</p>`;
-        } else {
-          custEl.innerHTML = customers
-            .sort((a, b) => Number(b.udhaar_balance) - Number(a.udhaar_balance))
-            .map((c) => `
-              <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
-                <div>
-                  <p class="font-medium text-slate-100">${c.name}</p>
-                  <p class="text-xs text-amber-400 font-semibold">Udhaar: Rs. ${Number(c.udhaar_balance).toLocaleString()}</p>
-                </div>
-                <button onclick="sendQuickCommand('${c.name} ko payment ka WhatsApp reminder bana do')"
-                  class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600/30 hover:text-emerald-300 text-slate-300 transition">
-                  Reminder
-                </button>
-              </div>
-            `).join("");
-        }
-
-        // Render Inventory
-        const invEl = document.getElementById("inventoryList");
-        if (inventory.length === 0) {
-          invEl.innerHTML = `<p class="text-slate-500">No inventory tracked yet.</p>`;
-        } else {
-          invEl.innerHTML = inventory.map((item) => {
-            const qty = Number(item.quantity || 0);
-            const threshold = Number(item.low_stock_threshold ?? 5);
-            const isLow = qty <= threshold;
-            return `
-              <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950 border ${isLow ? "border-rose-500/40" : "border-slate-800"}">
-                <div>
-                  <p class="font-medium text-slate-100 capitalize">${item.item_name}</p>
-                  <p class="text-xs text-slate-400">Stock: ${qty} ${item.unit || "pcs"}</p>
-                </div>
-                ${isLow
-                  ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-400 font-semibold">Low Stock</span>`
-                  : `<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">In Stock</span>`
-                }
-              </div>
-            `;
-          }).join("");
-        }
-
-        // Render Transactions
-        const txEl = document.getElementById("transactionsList");
-        if (transactions.length === 0) {
-          txEl.innerHTML = `<p class="text-slate-500">No transactions recorded yet.</p>`;
-        } else {
-          txEl.innerHTML = transactions.slice(0, 8).map((tx) => {
-            const badgeColor =
-              tx.tx_type === "cash_sale" ? "text-emerald-400 bg-emerald-500/15" :
-              tx.tx_type === "udhaar_sale" ? "text-amber-400 bg-amber-500/15" :
-              "text-sky-400 bg-sky-500/15";
-            return `
-              <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
-                <div class="pr-2">
-                  <p class="font-medium text-slate-100 text-xs sm:text-sm">${tx.item_description}</p>
-                  <span class="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full uppercase font-semibold ${badgeColor}">
-                    ${tx.tx_type.replace("_", " ")}
-                  </span>
-                </div>
-                <p class="font-semibold text-slate-200 whitespace-nowrap">Rs. ${Number(tx.amount).toLocaleString()}</p>
-              </div>
-            `;
-          }).join("");
-        }
+        updateKPIs();
+        renderFilteredLedger();
       } catch (err) {
-        badge.textContent = "Backend Offline";
-        badge.className = "px-2.5 py-1 text-xs font-medium rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30";
+        dot.className = "w-1.5 h-1.5 rounded-full bg-rose-500";
+        sideDot.className = "w-2 h-2 rounded-full bg-rose-500";
+        text.textContent = "Disconnected";
+      } finally {
+        if (icon) setTimeout(() => icon.classList.remove("animate-spin"), 350);
       }
+    }
+
+    function updateKPIs() {
+      const { customers, inventory, transactions } = ledgerState;
+
+      const totalUdhaar = customers.reduce((sum, c) => sum + Number(c.udhaar_balance || 0), 0);
+      const activeDebtors = customers.filter((c) => Number(c.udhaar_balance || 0) > 0).length;
+
+      const cashTxs = transactions.filter((t) => t.tx_type === "cash_sale");
+      const totalCash = cashTxs.reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
+      const lowStockItems = inventory.filter(
+        (i) => Number(i.quantity || 0) <= Number(i.low_stock_threshold ?? 5)
+      );
+
+      document.getElementById("kpiUdhaar").textContent = `PKR ${totalUdhaar.toLocaleString()}`;
+      document.getElementById("kpiUdhaarSub").textContent = `${activeDebtors} open receivable account${activeDebtors === 1 ? "" : "s"}`;
+
+      document.getElementById("kpiCash").textContent = `PKR ${totalCash.toLocaleString()}`;
+      document.getElementById("kpiCashSub").textContent = `${cashTxs.length} settled cash sale${cashTxs.length === 1 ? "" : "s"}`;
+
+      document.getElementById("kpiLowStock").textContent = `${lowStockItems.length}`;
+      const lowSub = document.getElementById("kpiLowStockSub");
+      if (lowStockItems.length > 0) {
+        lowSub.textContent = `${lowStockItems.length} SKU${lowStockItems.length === 1 ? "" : "s"} require restocking`;
+        lowSub.className = "text-xs text-rose-600 font-medium mt-1";
+      } else {
+        lowSub.textContent = "All SKUs above reorder point";
+        lowSub.className = "text-xs text-zinc-500 mt-1";
+      }
+    }
+
+    function renderFilteredLedger() {
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+
+      const filteredCustomers = ledgerState.customers
+        .filter((c) => !q || String(c.name || "").toLowerCase().includes(q))
+        .sort((a, b) => Number(b.udhaar_balance) - Number(a.udhaar_balance));
+
+      const filteredInventory = ledgerState.inventory
+        .filter((i) => !q || String(i.item_name || "").toLowerCase().includes(q));
+
+      const filteredStockRecords = ledgerState.stock_records
+        .filter((r) => !q || String(r.item_name || "").toLowerCase().includes(q) || String(r.note || "").toLowerCase().includes(q) || String(r.movement_type || "").toLowerCase().includes(q));
+
+      const filteredTxs = ledgerState.transactions
+        .filter((t) => !q || String(t.item_description || "").toLowerCase().includes(q) || String(t.tx_type || "").toLowerCase().includes(q));
+
+      document.getElementById("navCustCount").textContent = filteredCustomers.length;
+      document.getElementById("navInvCount").textContent = filteredInventory.length;
+      document.getElementById("navTxCount").textContent = filteredTxs.length;
+
+      document.getElementById("custCountBadge").textContent = `${filteredCustomers.length} account${filteredCustomers.length === 1 ? "" : "s"}`;
+      document.getElementById("invCountBadge").textContent = `${filteredInventory.length} SKU${filteredInventory.length === 1 ? "" : "s"}`;
+      document.getElementById("stockRecCountBadge").textContent = `${filteredStockRecords.length} record${filteredStockRecords.length === 1 ? "" : "s"}`;
+      document.getElementById("txCountBadge").textContent = `${filteredTxs.length} entr${filteredTxs.length === 1 ? "y" : "ies"}`;
+
+      // 1. Customers Table
+      const custBody = document.getElementById("customersTableBody");
+      if (filteredCustomers.length === 0) {
+        custBody.innerHTML = `<tr><td colspan="3" class="py-8 text-center text-xs text-zinc-400">No customer accounts found</td></tr>`;
+      } else {
+        custBody.innerHTML = filteredCustomers.map((c) => {
+          const bal = Number(c.udhaar_balance || 0);
+          return `
+            <tr class="hover:bg-zinc-50/80 transition">
+              <td class="py-3 px-5">
+                <div class="font-medium text-zinc-900 text-xs sm:text-sm">${escapeHtml(c.name)}</div>
+                <div class="text-[11px] font-mono text-zinc-400">KH-${escapeHtml(String(c.id || "").slice(0, 6).toUpperCase())}</div>
+              </td>
+              <td class="py-3 px-4 text-right font-mono text-xs sm:text-sm font-medium ${bal > 0 ? "text-amber-700" : "text-emerald-700"} tabular-nums">
+                ${bal.toLocaleString()}
+              </td>
+              <td class="py-3 px-5 text-right">
+                <button onclick="sendQuickCommand('${escapeHtml(c.name)} ko payment ka WhatsApp reminder bana do')"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white hover:bg-zinc-100 text-zinc-700 border border-zinc-200 text-[11px] font-medium transition">
+                  <span>Send Notice</span>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      // 2. Current Inventory On-Hand Table
+      const invBody = document.getElementById("inventoryTableBody");
+      if (filteredInventory.length === 0) {
+        invBody.innerHTML = `<tr><td colspan="3" class="py-8 text-center text-xs text-zinc-400">No inventory SKUs found</td></tr>`;
+      } else {
+        invBody.innerHTML = filteredInventory.map((item) => {
+          const qty = Number(item.quantity || 0);
+          const threshold = Number(item.low_stock_threshold ?? 5);
+          const isLow = qty <= threshold;
+          return `
+            <tr class="hover:bg-zinc-50/80 transition">
+              <td class="py-3 px-5">
+                <div class="font-medium text-zinc-900 text-xs sm:text-sm capitalize">${escapeHtml(item.item_name)}</div>
+                <div class="text-[11px] text-zinc-400">Reorder threshold: ${threshold} ${escapeHtml(item.unit || "pcs")}</div>
+              </td>
+              <td class="py-3 px-4 text-right font-mono text-xs sm:text-sm text-zinc-800 tabular-nums">
+                ${qty} <span class="text-zinc-400 text-xs">${escapeHtml(item.unit || "pcs")}</span>
+              </td>
+              <td class="py-3 px-5 text-right">
+                ${isLow
+                  ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200">Low Stock</span>`
+                  : `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">In Stock</span>`
+                }
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      // 3. All Stock Records Audit Table
+      const stockBody = document.getElementById("stockRecordsTableBody");
+      if (filteredStockRecords.length === 0) {
+        stockBody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-zinc-400">No stock movement records yet — restock items or scan a parchi to log movements</td></tr>`;
+      } else {
+        const stockLimit = currentView === "inventory" ? 100 : 12;
+        stockBody.innerHTML = filteredStockRecords.slice(0, stockLimit).map((rec) => {
+          const delta = Number(rec.quantity_change || 0);
+          const isIn = rec.movement_type === "stock_in" || delta > 0;
+          const badge = isIn
+            ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">Stock In</span>`
+            : `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">Stock Out</span>`;
+          const deltaStr = `${delta > 0 ? "+" : ""}${delta} ${escapeHtml(rec.unit || "pcs")}`;
+          const dateStr = rec.created_at
+            ? new Date(rec.created_at).toLocaleDateString("en-PK", { day: "2-digit", month: "short", year: "numeric" })
+            : "Today";
+          return `
+            <tr class="hover:bg-zinc-50/80 transition">
+              <td class="py-3 px-5 whitespace-nowrap">${badge}</td>
+              <td class="py-3 px-4 font-medium text-xs sm:text-sm text-zinc-900 capitalize">${escapeHtml(rec.item_name)}</td>
+              <td class="py-3 px-4 text-xs text-zinc-500 hidden sm:table-cell">${escapeHtml(rec.note || "Ledger update")}</td>
+              <td class="py-3 px-4 text-right font-mono text-xs sm:text-sm font-semibold ${isIn ? "text-emerald-700" : "text-amber-700"} tabular-nums whitespace-nowrap">
+                ${deltaStr}
+              </td>
+              <td class="py-3 px-4 text-right font-mono text-xs sm:text-sm text-zinc-800 tabular-nums whitespace-nowrap">
+                ${Number(rec.balance_after || 0)} <span class="text-zinc-400 text-xs">${escapeHtml(rec.unit || "pcs")}</span>
+              </td>
+              <td class="py-3 px-5 text-right text-xs font-mono text-zinc-400 hidden md:table-cell whitespace-nowrap">${escapeHtml(dateStr)}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      // 4. Journal Transactions Table
+      const txBody = document.getElementById("transactionsTableBody");
+      if (filteredTxs.length === 0) {
+        txBody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-xs text-zinc-400">No journal entries recorded</td></tr>`;
+      } else {
+        const limit = currentView === "transactions" ? 50 : 12;
+        txBody.innerHTML = filteredTxs.slice(0, limit).map((tx) => {
+          const typeMap = {
+            cash_sale: { label: "Cash Sale", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+            udhaar_sale: { label: "Credit Sale", cls: "bg-amber-50 text-amber-700 border-amber-200" },
+            udhaar_payment: { label: "Receipt", cls: "bg-sky-50 text-sky-700 border-sky-200" }
+          };
+          const meta = typeMap[tx.tx_type] || { label: tx.tx_type, cls: "bg-zinc-100 text-zinc-700 border-zinc-200" };
+          const dateStr = tx.created_at
+            ? new Date(tx.created_at).toLocaleDateString("en-PK", { day: "2-digit", month: "short", year: "numeric" })
+            : "Today";
+          return `
+            <tr class="hover:bg-zinc-50/80 transition">
+              <td class="py-3 px-5 whitespace-nowrap">
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${meta.cls}">
+                  ${escapeHtml(meta.label)}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-xs sm:text-sm text-zinc-800">${escapeHtml(tx.item_description)}</td>
+              <td class="py-3 px-4 text-xs font-mono text-zinc-400 hidden sm:table-cell whitespace-nowrap">${escapeHtml(dateStr)}</td>
+              <td class="py-3 px-5 text-right font-mono text-xs sm:text-sm font-semibold text-zinc-900 tabular-nums whitespace-nowrap">
+                ${Number(tx.amount || 0).toLocaleString()}
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      lucide.createIcons();
+    }
+
+    function exportLedgerCSV() {
+      const rows = [["Entry ID", "Type", "Description", "Amount (PKR)", "Date"]];
+      ledgerState.transactions.forEach((tx) => {
+        rows.push([
+          tx.id || "",
+          tx.tx_type || "",
+          `"${String(tx.item_description || "").replace(/"/g, '""')}"`,
+          tx.amount || 0,
+          tx.created_at || ""
+        ]);
+      });
+      const csvContent = "data:text/csv;charset=utf-8," + rows.map((e) => e.join(",")).join("\n");
+      const link = document.createElement("a");
+      link.setAttribute("href", encodeURI(csvContent));
+      link.setAttribute("download", `HisaabBol_Ledger_${new Date().toISOString().slice(0, 10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function exportStockCSV() {
+      const rows = [["Record ID", "Movement Type", "Item SKU", "Qty Delta", "Unit", "Balance After", "Note", "Date"]];
+      ledgerState.stock_records.forEach((rec) => {
+        rows.push([
+          rec.id || "",
+          rec.movement_type || "",
+          `"${String(rec.item_name || "").replace(/"/g, '""')}"`,
+          rec.quantity_change || 0,
+          rec.unit || "pcs",
+          rec.balance_after || 0,
+          `"${String(rec.note || "").replace(/"/g, '""')}"`,
+          rec.created_at || ""
+        ]);
+      });
+      const csvContent = "data:text/csv;charset=utf-8," + rows.map((e) => e.join(",")).join("\n");
+      const link = document.createElement("a");
+      link.setAttribute("href", encodeURI(csvContent));
+      link.setAttribute("download", `HisaabBol_Stock_Records_${new Date().toISOString().slice(0, 10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
     }
 
     loadDashboard();

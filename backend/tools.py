@@ -1,6 +1,8 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
+from typing import Optional
 from urllib.parse import quote
 from langchain_core.tools import tool
+
 from db import supabase
 
 
@@ -9,195 +11,231 @@ def record_transaction(
     item_description: str,
     amount: float,
     tx_type: str,
-    customer_name: str = "Walk-in",
+    customer_name: Optional[str] = None,
 ) -> str:
     """
-    Record a cash sale, udhaar (credit) sale, or udhaar payment received.
-    tx_type MUST be one of: 'cash_sale', 'udhaar_sale', 'udhaar_payment'.
+    Record a store financial transaction in Supabase and update customer udhaar balance if applicable.
+    tx_type must be one of: 'cash_sale', 'udhaar_sale', 'udhaar_payment'.
     """
     valid_types = {"cash_sale", "udhaar_sale", "udhaar_payment"}
-    if tx_type not in valid_types:
-        return f"Invalid tx_type. Must be one of {valid_types}."
+    clean_type = tx_type.strip().lower()
+    if clean_type not in valid_types:
+        clean_type = "cash_sale"
 
+    numeric_amount = float(amount)
     customer_id = None
-    new_balance = 0.0
+    updated_balance = None
 
-    if customer_name and customer_name.lower() != "walk-in":
-        res = (
+    if customer_name and customer_name.strip():
+        clean_name = customer_name.strip()
+        existing = (
             supabase.table("customers")
             .select("*")
-            .ilike("name", customer_name.strip())
+            .ilike("name", clean_name)
             .execute()
+            .data
         )
-        if res.data:
-            customer = res.data[0]
-            customer_id = customer["id"]
-            current_bal = float(customer["udhaar_balance"])
+
+        if existing:
+            cust = existing[0]
+            customer_id = cust["id"]
+            current_bal = float(cust.get("udhaar_balance") or 0)
+            if clean_type == "udhaar_sale":
+                updated_balance = current_bal + numeric_amount
+            elif clean_type == "udhaar_payment":
+                updated_balance = max(0.0, current_bal - numeric_amount)
+            else:
+                updated_balance = current_bal
+
+            supabase.table("customers").update(
+                {"udhaar_balance": updated_balance}
+            ).eq("id", customer_id).execute()
         else:
-            created = (
+            initial_bal = numeric_amount if clean_type == "udhaar_sale" else 0.0
+            inserted = (
                 supabase.table("customers")
-                .insert({"name": customer_name.strip(), "udhaar_balance": 0})
+                .insert({"name": clean_name, "udhaar_balance": initial_bal})
+                .select("*")
                 .execute()
+                .data
             )
-            customer_id = created.data[0]["id"]
-            current_bal = 0.0
+            if inserted:
+                customer_id = inserted[0]["id"]
+                updated_balance = initial_bal
 
-        if tx_type == "udhaar_sale":
-            new_balance = current_bal + amount
-        elif tx_type == "udhaar_payment":
-            new_balance = max(0.0, current_bal - amount)
-        else:
-            new_balance = current_bal
+    tx_payload = {
+        "customer_id": customer_id,
+        "item_description": item_description.strip(),
+        "amount": numeric_amount,
+        "tx_type": clean_type,
+    }
+    supabase.table("transactions").insert(tx_payload).execute()
 
-        supabase.table("customers").update(
-            {"udhaar_balance": new_balance, "updated_at": datetime.now(timezone.utc).isoformat()}
-        ).eq("id", customer_id).execute()
-
-    supabase.table("transactions").insert(
-        {
-            "customer_id": customer_id,
-            "item_description": item_description,
-            "amount": amount,
-            "tx_type": tx_type,
-        }
-    ).execute()
-
-    return (
-        f"Recorded {tx_type} of Rs. {amount:.0f} for '{item_description}' "
-        f"(Customer: {customer_name}, Updated Udhaar Balance: Rs. {new_balance:.0f})."
-    )
+    if updated_balance is not None and customer_name:
+        return (
+            f"Recorded {clean_type} of PKR {numeric_amount:,.0f} ({item_description}). "
+            f"{customer_name.strip()}'s updated udhaar balance is PKR {updated_balance:,.0f}."
+        )
+    return f"Recorded {clean_type} of PKR {numeric_amount:,.0f} for {item_description}."
 
 
 @tool
-def update_inventory(item_name: str, delta_qty: float, unit: str = "pcs") -> str:
+def update_inventory(
+    item_name: str,
+    quantity_change: float,
+    unit: str = "pcs",
+    note: str = "Ledger update",
+) -> str:
     """
-    Update stock quantity for an item. Use negative delta_qty for sales (e.g., -10)
-    and positive delta_qty for restocking (e.g., +20).
+    Update inventory stock for an item and log a permanent entry in stock_records.
+    Use positive quantity_change to add stock (restock / parchi scan) and negative to deduct stock (sales).
     """
-    res = (
+    clean_item = item_name.strip().lower()
+    clean_unit = (unit or "pcs").strip().lower()
+    delta = float(quantity_change)
+    now_iso = datetime.now(timezone.utc).isoformat()
+
+    existing = (
         supabase.table("inventory")
         .select("*")
-        .ilike("item_name", item_name.strip())
+        .ilike("item_name", clean_item)
         .execute()
+        .data
     )
 
-    if res.data:
-        item = res.data[0]
-        new_qty = max(0.0, float(item["quantity"]) + delta_qty)
-        threshold = float(item["low_stock_threshold"])
+    if existing:
+        row = existing[0]
+        old_qty = float(row.get("quantity") or 0)
+        new_qty = max(0.0, old_qty + delta)
+        final_unit = clean_unit if unit and unit != "pcs" else (row.get("unit") or clean_unit)
+
         supabase.table("inventory").update(
-            {"quantity": new_qty, "updated_at": datetime.now(timezone.utc).isoformat()}
-        ).eq("id", item["id"]).execute()
+            {
+                "quantity": new_qty,
+                "unit": final_unit,
+                "updated_at": now_iso,
+            }
+        ).eq("id", row["id"]).execute()
     else:
-        new_qty = max(0.0, delta_qty)
-        threshold = 5.0
+        new_qty = max(0.0, delta)
+        final_unit = clean_unit
         supabase.table("inventory").insert(
             {
-                "item_name": item_name.strip(),
+                "item_name": clean_item,
                 "quantity": new_qty,
-                "unit": unit,
-                "low_stock_threshold": threshold,
+                "unit": final_unit,
+                "low_stock_threshold": 5,
+                "updated_at": now_iso,
             }
         ).execute()
 
-    alert = " [LOW STOCK ALERT]" if new_qty <= threshold else ""
-    return f"Inventory updated: {item_name} is now {new_qty} {unit}.{alert}"
+    movement_type = (
+        "stock_in" if delta > 0 else ("stock_out" if delta < 0 else "adjustment")
+    )
+
+    try:
+        supabase.table("stock_records").insert(
+            {
+                "item_name": clean_item,
+                "movement_type": movement_type,
+                "quantity_change": delta,
+                "unit": final_unit,
+                "balance_after": new_qty,
+                "note": (note or movement_type.replace("_", " ").title()).strip(),
+            }
+        ).execute()
+    except Exception:
+        # Keeps inventory updates working even if stock_records table is not created yet
+        pass
+
+    sign = "+" if delta > 0 else ""
+    return (
+        f"Stock updated for {clean_item}: {sign}{delta:g} {final_unit} "
+        f"(Current stock: {new_qty:g} {final_unit})."
+    )
 
 
 @tool
-def query_khata(query_type: str, customer_name: str = "") -> str:
+def get_khata_summary() -> str:
     """
-    Query the shop's ledger.
-    query_type MUST be one of: 'today_sales', 'customer_balance', 'top_udhaar', 'low_stock'.
+    Retrieve a complete summary of customer udhaar receivables, cash sales, low-stock items, and recent stock movements.
     """
-    if query_type == "today_sales":
-        start_of_day = datetime.now(timezone.utc).replace(
-            hour=0, minute=0, second=0, microsecond=0
-        ).isoformat()
-        res = (
-            supabase.table("transactions")
-            .select("amount, tx_type")
-            .gte("created_at", start_of_day)
-            .execute()
-        )
-        cash = sum(float(r["amount"]) for r in res.data if r["tx_type"] == "cash_sale")
-        udhaar = sum(float(r["amount"]) for r in res.data if r["tx_type"] == "udhaar_sale")
-        collected = sum(float(r["amount"]) for r in res.data if r["tx_type"] == "udhaar_payment")
-        return (
-            f"Today's Summary -> Cash Sales: Rs. {cash:.0f}, "
-            f"Udhaar Sales: Rs. {udhaar:.0f}, Udhaar Collected: Rs. {collected:.0f}."
-        )
+    customers = (
+        supabase.table("customers")
+        .select("*")
+        .order("udhaar_balance", desc=True)
+        .execute()
+        .data
+        or []
+    )
+    transactions = (
+        supabase.table("transactions")
+        .select("*")
+        .order("created_at", desc=True)
+        .execute()
+        .data
+        or []
+    )
+    inventory = (
+        supabase.table("inventory")
+        .select("*")
+        .order("item_name", desc=False)
+        .execute()
+        .data
+        or []
+    )
 
-    if query_type == "customer_balance" and customer_name:
-        res = (
-            supabase.table("customers")
-            .select("name, udhaar_balance")
-            .ilike("name", f"%{customer_name.strip()}%")
-            .execute()
-        )
-        if not res.data:
-            return f"No customer found matching '{customer_name}'."
-        c = res.data[0]
-        return f"{c['name']} has an udhaar balance of Rs. {float(c['udhaar_balance']):.0f}."
+    total_udhaar = sum(float(c.get("udhaar_balance") or 0) for c in customers)
+    total_cash = sum(
+        float(t.get("amount") or 0)
+        for t in transactions
+        if t.get("tx_type") == "cash_sale"
+    )
+    low_stock = [
+        f"{i['item_name']} ({i['quantity']} {i.get('unit', 'pcs')})"
+        for i in inventory
+        if float(i.get("quantity") or 0) <= float(i.get("low_stock_threshold") or 5)
+    ]
+    top_debtors = [
+        f"{c['name']}: PKR {float(c['udhaar_balance']):,.0f}"
+        for c in customers[:5]
+        if float(c.get("udhaar_balance") or 0) > 0
+    ]
 
-    if query_type == "top_udhaar":
-        res = (
-            supabase.table("customers")
-            .select("name, udhaar_balance")
-            .gt("udhaar_balance", 0)
-            .order("udhaar_balance", desc=True)
-            .limit(5)
-            .execute()
-        )
-        if not res.data:
-            return "No pending udhaar balances."
-        lines = [f"{r['name']}: Rs. {float(r['udhaar_balance']):.0f}" for r in res.data]
-        return "Top Udhaar Balances: " + ", ".join(lines)
-
-    if query_type == "low_stock":
-        res = supabase.table("inventory").select("*").execute()
-        low = [
-            f"{r['item_name']} ({r['quantity']} {r['unit']})"
-            for r in res.data
-            if float(r["quantity"]) <= float(r["low_stock_threshold"])
-        ]
-        return "Low stock items: " + (", ".join(low) if low else "None.")
-
-    return "Unsupported query_type."
+    return (
+        f"Total Udhaar Receivable: PKR {total_udhaar:,.0f} | "
+        f"Total Cash Sales: PKR {total_cash:,.0f} | "
+        f"Top Debtors: {', '.join(top_debtors) if top_debtors else 'None'} | "
+        f"Low Stock Alerts: {', '.join(low_stock) if low_stock else 'None'}"
+    )
 
 
 @tool
 def draft_whatsapp_reminder(customer_name: str) -> str:
     """
-    Generate a polite Urdu/Roman-Urdu WhatsApp payment reminder link for a customer.
+    Look up a customer's current udhaar balance and generate a polite Roman Urdu WhatsApp reminder link.
     """
-    res = (
+    clean_name = customer_name.strip()
+    existing = (
         supabase.table("customers")
-        .select("name, phone, udhaar_balance")
-        .ilike("name", f"%{customer_name.strip()}%")
+        .select("*")
+        .ilike("name", clean_name)
         .execute()
+        .data
     )
-    if not res.data:
-        return f"Customer '{customer_name}' not found."
 
-    c = res.data[0]
-    bal = float(c["udhaar_balance"])
-    if bal <= 0:
-        return f"{c['name']} has no pending udhaar balance."
+    if not existing:
+        return f"{clean_name} ka koi udhaar record nahi mila."
+
+    cust = existing[0]
+    balance = float(cust.get("udhaar_balance") or 0)
+    if balance <= 0:
+        return f"{cust['name']} ka koi udhaar baqi nahi hai (Balance: PKR 0)."
 
     msg = (
-        f"Assalam-o-Alaikum {c['name']} bhai, umeed hai aap khairiyat se honge. "
-        f"Aap ka Rs. {bal:.0f} ka khata baqi hai. Meherbani farma kar waqt milne par "
-        f"ada kar dein. Shukriya!"
+        f"Assalam-o-Alaikum {cust['name']} bhai, umeed hai aap khairiyat se honge. "
+        f"Aap ka Rs. {balance:,.0f} ka khata balance baqi hai. "
+        f"Meharbani farma kar jald adaigi kar dein. Shukriya — HisaabBol Kiryana Store"
     )
-    phone = (c.get("phone") or "").replace("+", "").replace(" ", "")
-    wa_link = f"https://wa.me/{phone}?text={quote(msg)}"
-    return f"WHATSAPP_DRAFT|{c['name']}|{bal:.0f}|{wa_link}|{msg}"
-
-
-ALL_TOOLS = [
-    record_transaction,
-    update_inventory,
-    query_khata,
-    draft_whatsapp_reminder,
-]
+    wa_url = f"https://wa.me/?text={quote(msg)}"
+    return f"{cust['name']} (PKR {balance:,.0f}) ke liye WhatsApp reminder tayyar hai: {wa_url}"

@@ -1,64 +1,101 @@
 import base64
-import os
+import inspect
 from dotenv import load_dotenv
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.tools import BaseTool
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.prebuilt import create_react_agent
-from tools import ALL_TOOLS
+
+import tools as tools_module
 
 load_dotenv()
 
-SYSTEM_PROMPT = """
-You are HisaabBol, a helpful, concise voice-first AI assistant for Pakistani kiryana (grocery) shopkeepers.
-You understand Urdu, Roman Urdu, Punjabi, and English.
+SYSTEM_PROMPT = """You are HisaabBol (حساب بول), an expert AI Munshi and retail ledger assistant for a Pakistani kiryana store.
+You understand Urdu, Roman Urdu, Punjabi, and English seamlessly.
 
-Rules:
-1. Always use the provided tools to record transactions, update inventory, query the khata, or draft WhatsApp reminders. Never make up numbers.
-2. If a user mentions both a sale AND a quantity of a specific item (e.g., "Salman ne 1200 ka 10 kilo atta udhaar liya"), call BOTH `record_transaction` AND `update_inventory` (with negative delta_qty).
-3. Reply in natural, friendly Roman Urdu (or simple Urdu) so it is easy to read and speak aloud. Keep replies under 2-3 sentences.
-4. If `draft_whatsapp_reminder` returns a WHATSAPP_DRAFT string, include the exact WhatsApp link in your response.
-"""
+Core Responsibilities:
+1. Record credit sales (udhaar_sale), credit repayments (udhaar_payment), and cash sales (cash_sale) accurately using your database tools.
+2. Update inventory stock levels automatically whenever items are sold or restocked.
+3. When given a photo of a supplier invoice or handwritten parchi, read every grocery/kiryana line item, quantity, and unit carefully, add each item to stock via update_inventory, and summarize all restocked items clearly.
+4. When asked for a WhatsApp payment reminder, check the customer's exact balance and generate a polite Roman Urdu message formatted as a clickable https://wa.me/?text=... link.
+5. Always reply concisely in clear, polite Roman Urdu with exact PKR amounts and updated balances."""
+
+TOOLS = [
+    obj
+    for _, obj in inspect.getmembers(tools_module)
+    if isinstance(obj, BaseTool)
+]
 
 llm = ChatGoogleGenerativeAI(
     model="gemini-2.5-flash",
-    google_api_key=os.getenv("GOOGLE_API_KEY"),
-    temperature=0.1,
+    temperature=0.2,
 )
 
-agent_executor = create_react_agent(
-    model=llm,
-    tools=ALL_TOOLS,
-    prompt=SYSTEM_PROMPT,
-)
+agent_executor = create_react_agent(llm, TOOLS)
 
 
-def run_agent(text: str | None = None, audio_bytes: bytes | None = None, mime_type: str = "audio/webm") -> str:
+def _extract_text(content) -> str:
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts = []
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict) and "text" in block:
+                parts.append(block["text"])
+        return "\n".join(parts).strip()
+    return str(content)
+
+
+def run_agent(
+    text: str | None = None,
+    audio_bytes: bytes | None = None,
+    mime_type: str | None = None,
+    image_bytes: bytes | None = None,
+    image_mime_type: str | None = None,
+) -> str:
     content = []
+
+    if text and text.strip():
+        content.append({"type": "text", "text": text.strip()})
+    elif image_bytes:
+        content.append(
+            {
+                "type": "text",
+                "text": (
+                    "Analyze this supplier invoice or handwritten parchi image. "
+                    "Extract every kiryana item, quantity, and unit, and add them "
+                    "to inventory stock using update_inventory. Confirm all restocked items in Roman Urdu."
+                ),
+            }
+        )
 
     if audio_bytes:
         b64_audio = base64.b64encode(audio_bytes).decode("utf-8")
         content.append(
             {
                 "type": "media",
-                "mime_type": mime_type,
                 "data": b64_audio,
+                "mime_type": mime_type or "audio/webm",
             }
         )
+
+    if image_bytes:
+        b64_image = base64.b64encode(image_bytes).decode("utf-8")
         content.append(
             {
-                "type": "text",
-                "text": "Listen to this shopkeeper's voice command, execute the necessary tools, and confirm in Roman Urdu.",
+                "type": "image_url",
+                "image_url": f"data:{image_mime_type or 'image/jpeg'};base64,{b64_image}",
             }
         )
-    elif text:
-        content.append({"type": "text", "text": text})
-    else:
-        return "Koi command nahi mili."
 
-    result = agent_executor.invoke({"messages": [HumanMessage(content=content)]})
-    final_msg = result["messages"][-1].content
-
-    # Handle list-formatted responses from Gemini if present
-    if isinstance(final_msg, list):
-        return " ".join(part.get("text", "") for part in final_msg if isinstance(part, dict))
-    return str(final_msg)
+    result = agent_executor.invoke(
+        {
+            "messages": [
+                SystemMessage(content=SYSTEM_PROMPT),
+                HumanMessage(content=content),
+            ]
+        }
+    )
+    return _extract_text(result["messages"][-1].content)
