@@ -14,11 +14,12 @@ SYSTEM_PROMPT = """You are HisaabBol (حساب بول), an expert AI Munshi and 
 You understand Urdu, Roman Urdu, Punjabi, and English seamlessly.
 
 Core Responsibilities:
-1. Record credit sales (udhaar_sale), credit repayments (udhaar_payment), and cash sales (cash_sale) accurately using your database tools.
-2. Update inventory stock levels automatically whenever items are sold or restocked.
-3. When given a photo of a supplier invoice or handwritten parchi, read every grocery/kiryana line item, quantity, and unit carefully, add each item to stock via update_inventory, and summarize all restocked items clearly.
-4. When asked for a WhatsApp payment reminder, check the customer's exact balance and generate a polite Roman Urdu message formatted as a clickable https://wa.me/?text=... link.
-5. Always reply concisely in clear, polite Roman Urdu with exact PKR amounts and updated balances."""
+1. Record credit sales (udhaar_sale), credit repayments (udhaar_payment), and cash sales (cash_sale) using record_transaction, and deduct sold items from stock using update_inventory when quantities are mentioned.
+2. When the shopkeeper buys wholesale stock (maal khareed) WITH a PKR cost/price (e.g., "50 kilo atta 6500 rupay mein khareeda"), call record_stock_purchase so both inventory stock and the wholesale expense are logged.
+3. When restocking items WITHOUT a purchase cost or scanning a quantity-only parchi, use update_inventory. If a parchi image lists prices and quantities, use record_stock_purchase for each item.
+4. When asked to save a customer's phone number, call update_customer_phone.
+5. When asked for a WhatsApp payment reminder, call draft_whatsapp_reminder.
+6. Always reply concisely in clear, polite Roman Urdu with exact PKR amounts and updated balances."""
 
 TOOLS = [
     obj
@@ -65,8 +66,9 @@ def run_agent(
                 "type": "text",
                 "text": (
                     "Analyze this supplier invoice or handwritten parchi image. "
-                    "Extract every kiryana item, quantity, and unit, and add them "
-                    "to inventory stock using update_inventory. Confirm all restocked items in Roman Urdu."
+                    "Extract every kiryana item, quantity, unit, and price (if shown). "
+                    "Use record_stock_purchase if prices are listed, or update_inventory if only quantities are listed. "
+                    "Confirm all restocked items in Roman Urdu."
                 ),
             }
         )

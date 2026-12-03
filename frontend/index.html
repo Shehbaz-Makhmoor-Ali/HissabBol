@@ -6,6 +6,7 @@
   <title>HisaabBol — Commercial Khata & Inventory Ledger</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Nastaliq+Urdu:wght@500;700&display=swap" rel="stylesheet">
@@ -38,13 +39,28 @@
     .rec-blink {
       animation: recordDot 1.1s ease-in-out infinite;
     }
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #printableStatement, #printableStatement * {
+        visibility: visible !important;
+      }
+      #printableStatement {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        background: #FFFFFF !important;
+        padding: 24px !important;
+        display: block !important;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex bg-[#FAFAFA] text-zinc-900 antialiased selection:bg-emerald-100 selection:text-emerald-900">
 
   <!-- Left Enterprise Navigation Sidebar -->
   <aside class="hidden md:flex md:w-60 md:flex-col md:fixed md:inset-y-0 bg-white border-r border-zinc-200/90 z-30">
-    <!-- Brand Header -->
     <div class="h-14 px-5 flex items-center justify-between border-b border-zinc-200/80">
       <div class="flex items-center gap-2.5">
         <div class="w-7 h-7 rounded-md bg-zinc-900 text-white flex items-center justify-center font-mono text-xs font-bold tracking-tighter">
@@ -57,7 +73,6 @@
       </div>
     </div>
 
-    <!-- Store Switcher / Context -->
     <div class="px-3 py-3 border-b border-zinc-100">
       <div class="px-2.5 py-2 rounded-lg bg-zinc-50 border border-zinc-200/70 flex items-center justify-between">
         <div class="min-w-0">
@@ -68,7 +83,6 @@
       </div>
     </div>
 
-    <!-- Navigation Links -->
     <nav class="flex-1 px-3 py-4 space-y-1">
       <p class="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-2">Ledger Views</p>
       <button onclick="switchView('overview')" id="nav-overview"
@@ -107,7 +121,6 @@
       </button>
     </nav>
 
-    <!-- Bottom Utilities -->
     <div class="p-3 border-t border-zinc-200/80 space-y-1.5">
       <button onclick="openManualModal()"
         class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium transition">
@@ -170,7 +183,7 @@
                 <i data-lucide="sparkles" class="w-3 h-3"></i>
               </span>
               <span class="text-xs font-semibold text-zinc-800">AI Munshi Command, Dictation &amp; Parchi Scanner</span>
-              <span class="hidden lg:inline text-[11px] text-zinc-400">— Urdu/English voice, text, or supplier bill photo</span>
+              <span class="hidden lg:inline text-[11px] text-zinc-400">— Sales, udhaar, wholesale purchases, or bill photo</span>
             </div>
             <div class="flex items-center gap-2">
               <span id="recordingTimer" class="hidden font-mono text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded tabular-nums">
@@ -180,7 +193,6 @@
             </div>
           </div>
 
-          <!-- Unified Command Input + Dictate + Scan Parchi Trigger -->
           <form onsubmit="handleTextSubmit(event)" class="flex flex-col sm:flex-row gap-2">
             <div class="relative flex-1 flex items-center">
               <button type="button" id="micBtn" onclick="toggleRecording()"
@@ -198,7 +210,7 @@
               </button>
 
               <input id="textInput" type="text" autocomplete="off"
-                placeholder='Enter transaction or restock (e.g., "20 kilo chawal stock mein add karo")...'
+                placeholder='e.g. "50 kilo atta 6000 rupay mein wholesale khareeda" or "Bilal ne 500 wapas kiye"...'
                 class="w-full pl-3 pr-3 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 bg-transparent focus:outline-none" />
               <div class="absolute inset-0 -z-10 rounded-lg border border-zinc-200 bg-zinc-50/50 pointer-events-none"></div>
             </div>
@@ -209,20 +221,19 @@
             </button>
           </form>
 
-          <!-- Subtle Sample Commands Row -->
           <div class="mt-3 pt-3 border-t border-zinc-100 flex flex-wrap items-center gap-1.5">
             <span class="text-[11px] text-zinc-400 mr-1">Templates:</span>
             <button type="button" onclick="sendQuickCommand('Bilal ne 500 rupay udhaar wapas kar diye')"
               class="px-2.5 py-1 rounded-md bg-zinc-50 hover:bg-zinc-100 text-zinc-600 border border-zinc-200/80 text-[11px] transition">
-              Record Payment (Bilal Rs. 500)
+              Receipt (Bilal Rs. 500)
             </button>
             <button type="button" onclick="sendQuickCommand('5 kilo cheeni 750 rupay cash bik gayi')"
               class="px-2.5 py-1 rounded-md bg-zinc-50 hover:bg-zinc-100 text-zinc-600 border border-zinc-200/80 text-[11px] transition">
               Cash Sale (5kg Cheeni)
             </button>
-            <button type="button" onclick="sendQuickCommand('25 kilo atta aur 15 kilo chini naya stock add karo')"
+            <button type="button" onclick="sendQuickCommand('50 kilo atta 6000 rupay mein wholesale khareeda')"
               class="px-2.5 py-1 rounded-md bg-zinc-50 hover:bg-zinc-100 text-zinc-600 border border-zinc-200/80 text-[11px] transition">
-              Restock (25kg Atta + 15kg Chini)
+              Wholesale Buy (50kg Atta • Rs. 6,000)
             </button>
             <button type="button" onclick="sendQuickCommand('Salman ko payment ka WhatsApp reminder bana do')"
               class="px-2.5 py-1 rounded-md bg-zinc-50 hover:bg-zinc-100 text-zinc-600 border border-zinc-200/80 text-[11px] transition">
@@ -231,7 +242,7 @@
           </div>
         </div>
 
-        <!-- Execution Receipt Drawer (Appears after AI runs) -->
+        <!-- Execution Receipt Drawer -->
         <div id="replyCard" class="hidden border-t border-zinc-200 bg-zinc-50/80 px-4 sm:px-5 py-3.5 rounded-b-xl">
           <div class="flex items-start justify-between gap-4">
             <div class="min-w-0 flex-1">
@@ -261,39 +272,79 @@
         </div>
       </section>
 
-      <!-- Financial KPI Summary Strip -->
-      <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="bg-white border border-zinc-200 rounded-xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+      <!-- 4-Card Financial & Cashflow KPI Strip -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-zinc-500">Accounts Receivable (Udhaar)</span>
-            <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200/80">OUTSTANDING</span>
+            <span class="text-xs font-medium text-zinc-500">Receivables (Udhaar)</span>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200/80">DUE</span>
           </div>
-          <p id="kpiUdhaar" class="font-mono text-2xl font-semibold text-zinc-900 mt-2.5 tabular-nums">PKR 0</p>
-          <p id="kpiUdhaarSub" class="text-xs text-zinc-500 mt-1">0 active customer accounts</p>
+          <p id="kpiUdhaar" class="font-mono text-xl font-semibold text-zinc-900 mt-2.5 tabular-nums">PKR 0</p>
+          <p id="kpiUdhaarSub" class="text-[11px] text-zinc-500 mt-1">0 open accounts</p>
         </div>
 
-        <div class="bg-white border border-zinc-200 rounded-xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+        <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-zinc-500">Settled Cash Revenue</span>
-            <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200/80">SETTLED</span>
+            <span class="text-xs font-medium text-zinc-500">Cash Inflows</span>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200/80">INFLOW</span>
           </div>
-          <p id="kpiCash" class="font-mono text-2xl font-semibold text-zinc-900 mt-2.5 tabular-nums">PKR 0</p>
-          <p id="kpiCashSub" class="text-xs text-zinc-500 mt-1">0 cash transactions</p>
+          <p id="kpiCash" class="font-mono text-xl font-semibold text-zinc-900 mt-2.5 tabular-nums">PKR 0</p>
+          <p id="kpiCashSub" class="text-[11px] text-zinc-500 mt-1">Sales + receipts</p>
         </div>
 
-        <div class="bg-white border border-zinc-200 rounded-xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+        <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-zinc-500">Low-Stock SKUs</span>
-            <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600 border border-zinc-200">INVENTORY</span>
+            <span class="text-xs font-medium text-zinc-500">Wholesale Purchases</span>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-violet-50 text-violet-700 border border-violet-200/80">OUTFLOW</span>
           </div>
-          <p id="kpiLowStock" class="font-mono text-2xl font-semibold text-zinc-900 mt-2.5 tabular-nums">0</p>
-          <p id="kpiLowStockSub" class="text-xs text-zinc-500 mt-1">All SKUs above reorder point</p>
+          <p id="kpiPurchases" class="font-mono text-xl font-semibold text-zinc-900 mt-2.5 tabular-nums">PKR 0</p>
+          <p id="kpiPurchasesSub" class="text-[11px] text-zinc-500 mt-1">0 stock-in bills</p>
+        </div>
+
+        <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-zinc-500">Net Cash Drawer</span>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-700 border border-zinc-200">NET</span>
+          </div>
+          <p id="kpiNetCash" class="font-mono text-xl font-semibold text-zinc-900 mt-2.5 tabular-nums">PKR 0</p>
+          <p id="kpiNetCashSub" class="text-[11px] text-zinc-500 mt-1">Inflows minus purchases</p>
+        </div>
+      </section>
+
+      <!-- Cashflow Breakdown Chart & Low-Stock Health Panel -->
+      <section id="analyticsSection" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white border border-zinc-200 rounded-xl p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-700">Cashflow &amp; Ledger Volume (PKR)</h2>
+              <p class="text-[11px] text-zinc-400 mt-0.5">Comparison across credit sales, cash inflows, and wholesale stock-in expenses</p>
+            </div>
+          </div>
+          <div class="h-48">
+            <canvas id="cashflowChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white border border-zinc-200 rounded-xl p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-700">Inventory Health</h2>
+              <span id="kpiLowStockBadge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-zinc-100 text-zinc-600">0 Alerts</span>
+            </div>
+            <p class="text-[11px] text-zinc-400 mt-0.5">SKUs at or below reorder threshold</p>
+            <div id="lowStockQuickList" class="mt-4 space-y-2">
+              <p class="text-xs text-zinc-400">Checking stock levels...</p>
+            </div>
+          </div>
+          <button onclick="switchView('inventory')"
+            class="mt-4 w-full py-2 rounded-lg border border-zinc-200 hover:bg-zinc-50 text-xs font-medium text-zinc-700 transition">
+            Inspect Full Stock Ledger
+          </button>
         </div>
       </section>
 
       <!-- Ledger Filter & View Controls -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <!-- View Switcher Pills -->
         <div class="inline-flex p-1 rounded-lg bg-zinc-200/60 border border-zinc-200/80 self-start">
           <button onclick="switchView('overview')" id="tab-overview"
             class="tab-btn px-3 py-1 rounded-md text-xs font-medium bg-white text-zinc-900 shadow-sm transition">
@@ -313,11 +364,10 @@
           </button>
         </div>
 
-        <!-- Search Input -->
         <div class="relative w-full sm:w-64">
           <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
           <input id="searchInput" type="text" oninput="renderFilteredLedger()"
-            placeholder="Filter customer, SKU, or stock log..."
+            placeholder="Filter customer, phone, SKU..."
             class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs text-zinc-900 placeholder-zinc-400 focus:outline-none focus:border-zinc-400 transition" />
         </div>
       </div>
@@ -330,6 +380,7 @@
           <div class="px-5 py-3.5 border-b border-zinc-200 flex items-center justify-between">
             <div>
               <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-700">Customer Receivables (Khata)</h2>
+              <p class="text-[11px] text-zinc-400 mt-0.5">Select any account to view statement, phone &amp; history</p>
             </div>
             <span id="custCountBadge" class="font-mono text-[11px] text-zinc-500">0 accounts</span>
           </div>
@@ -337,9 +388,9 @@
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="border-b border-zinc-200 bg-zinc-50/70 text-[11px] font-medium text-zinc-500 uppercase tracking-wider">
-                  <th class="py-2.5 px-5">Account</th>
+                  <th class="py-2.5 px-5">Account / Phone</th>
                   <th class="py-2.5 px-4 text-right">Balance (PKR)</th>
-                  <th class="py-2.5 px-5 text-right">Notice</th>
+                  <th class="py-2.5 px-5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody id="customersTableBody" class="divide-y divide-zinc-100 text-sm">
@@ -354,6 +405,7 @@
           <div class="px-5 py-3.5 border-b border-zinc-200 flex items-center justify-between">
             <div>
               <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-700">Current Inventory On-Hand</h2>
+              <p class="text-[11px] text-zinc-400 mt-0.5">Live stock balances across all SKUs</p>
             </div>
             <span id="invCountBadge" class="font-mono text-[11px] text-zinc-500">0 SKUs</span>
           </div>
@@ -434,7 +486,105 @@
     </main>
   </div>
 
-  <!-- Manual Entry Modal (Supports Credit, Cash, Payment & Stock-In) -->
+  <!-- SLIDE-OVER CUSTOMER ACCOUNT DRAWER -->
+  <div id="customerDrawerBackdrop" class="hidden fixed inset-0 z-40 bg-zinc-950/35 backdrop-blur-[1px]" onclick="closeCustomerDrawer()"></div>
+  <aside id="customerDrawer" class="hidden fixed inset-y-0 right-0 z-50 w-full max-w-lg bg-white border-l border-zinc-200 shadow-2xl flex flex-col">
+    <div class="px-6 py-4 border-b border-zinc-200 flex items-center justify-between bg-zinc-50/60">
+      <div>
+        <div class="flex items-center gap-2">
+          <h3 id="drawerCustName" class="text-base font-semibold text-zinc-900">Customer Name</h3>
+          <span id="drawerCustCode" class="font-mono text-[11px] px-2 py-0.5 rounded bg-zinc-200/70 text-zinc-600">KH-000000</span>
+        </div>
+        <p class="text-xs text-zinc-500 mt-0.5">Individual Khata Ledger &amp; Directory Profile</p>
+      </div>
+      <button onclick="closeCustomerDrawer()" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-800 hover:bg-zinc-200/60 transition">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-6 space-y-6">
+      <div class="p-4 rounded-xl bg-zinc-50 border border-zinc-200 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="text-[11px] font-medium uppercase tracking-wider text-zinc-500">Current Balance Due</span>
+          <p id="drawerCustBalance" class="font-mono text-2xl font-bold text-amber-700 mt-0.5 tabular-nums">PKR 0</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <a id="drawerWaDirectBtn" href="#" target="_blank" rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            <span>WhatsApp Notice</span>
+          </a>
+          <button onclick="printCustomerStatement()"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-200 text-xs font-semibold transition">
+            <i data-lucide="printer" class="w-3.5 h-3.5 text-zinc-600"></i>
+            <span>Print Statement</span>
+          </button>
+        </div>
+      </div>
+
+      <form onsubmit="saveCustomerProfile(event)" class="space-y-3 border border-zinc-200 rounded-xl p-4 bg-white">
+        <div class="flex items-center justify-between">
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-zinc-700">Contact Directory &amp; Notes</h4>
+          <span id="drawerSaveStatus" class="text-[11px] text-emerald-600 font-medium hidden">Saved</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-600 mb-1">Mobile Number (Pakistan)</label>
+            <input id="drawerPhoneInput" type="tel" placeholder="e.g. 0300-1234567"
+              class="w-full px-3 py-2 rounded-lg border border-zinc-200 font-mono text-xs text-zinc-900 focus:outline-none focus:border-zinc-400" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-600 mb-1">Address / Guarantor Note</label>
+            <input id="drawerNotesInput" type="text" placeholder="e.g. Gali #4, Monthly settlement"
+              class="w-full px-3 py-2 rounded-lg border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:border-zinc-400" />
+          </div>
+        </div>
+        <div class="flex justify-end">
+          <button type="submit" id="drawerSaveBtn"
+            class="px-3.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium transition">
+            Save Contact Details
+          </button>
+        </div>
+      </form>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="p-3.5 rounded-xl border border-zinc-200 bg-white">
+          <span class="text-[11px] text-zinc-500">Total Credit Extended</span>
+          <p id="drawerTotalCredit" class="font-mono text-base font-semibold text-zinc-900 mt-1 tabular-nums">PKR 0</p>
+        </div>
+        <div class="p-3.5 rounded-xl border border-zinc-200 bg-white">
+          <span class="text-[11px] text-zinc-500">Total Payments Received</span>
+          <p id="drawerTotalPaid" class="font-mono text-base font-semibold text-emerald-700 mt-1 tabular-nums">PKR 0</p>
+        </div>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-2.5">
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-zinc-700">Account Ledger History</h4>
+          <span id="drawerTxCount" class="font-mono text-[11px] text-zinc-500">0 entries</span>
+        </div>
+        <div class="border border-zinc-200 rounded-xl overflow-hidden bg-white">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-zinc-200 bg-zinc-50 text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
+                <th class="py-2 px-3.5">Date</th>
+                <th class="py-2 px-3">Particulars</th>
+                <th class="py-2 px-3">Type</th>
+                <th class="py-2 px-3.5 text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="drawerTxBody" class="divide-y divide-zinc-100 text-xs">
+              <tr><td colspan="4" class="py-6 text-center text-zinc-400">No entries yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div id="printableStatement" class="hidden"></div>
+
+  <!-- Manual Entry Modal -->
   <div id="manualModal" class="hidden fixed inset-0 z-50 bg-zinc-950/40 backdrop-blur-[2px] flex items-center justify-center p-4">
     <div class="bg-white border border-zinc-200 rounded-xl max-w-md w-full shadow-xl overflow-hidden">
       <div class="px-5 py-4 border-b border-zinc-200 flex items-center justify-between">
@@ -450,17 +600,18 @@
             <option value="udhaar_sale">Credit Sale (Udhaar Diya)</option>
             <option value="udhaar_payment">Payment Received (Udhaar Wapsi)</option>
             <option value="cash_sale">Cash Sale (Naqad Bikri)</option>
-            <option value="stock_in">Stock Restock (Maal Stock-In)</option>
+            <option value="stock_purchase">Wholesale Purchase (Maal Khareed + Expense)</option>
+            <option value="stock_in">Quantity Adjustment (Stock-In Only)</option>
           </select>
         </div>
         <div id="manualFinanceFields" class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-medium text-zinc-700 mb-1">Customer Name</label>
+            <label id="manualPartyLabel" class="block text-xs font-medium text-zinc-700 mb-1">Customer Name</label>
             <input id="manualCustomer" type="text" placeholder="e.g. Salman"
               class="w-full px-3 py-2 rounded-lg border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:border-zinc-400" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-zinc-700 mb-1">Amount (PKR)</label>
+            <label id="manualAmountLabel" class="block text-xs font-medium text-zinc-700 mb-1">Amount (PKR)</label>
             <input id="manualAmount" type="number" min="1" placeholder="1500"
               class="w-full px-3 py-2 rounded-lg border border-zinc-200 text-xs font-mono text-zinc-900 focus:outline-none focus:border-zinc-400" />
           </div>
@@ -495,6 +646,8 @@
     let timerInterval = null;
     let recordingSeconds = 0;
     let currentView = "overview";
+    let activeDrawerCustomerId = null;
+    let cashflowChartInstance = null;
     let ledgerState = { customers: [], inventory: [], transactions: [], stock_records: [] };
 
     lucide.createIcons();
@@ -506,6 +659,208 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#039;");
+    }
+
+    function normalizePkPhone(phone) {
+      if (!phone) return "";
+      const digits = String(phone).replace(/\D/g, "");
+      if (digits.startsWith("03") && digits.length === 11) return "92" + digits.slice(1);
+      if (digits.startsWith("3") && digits.length === 10) return "92" + digits;
+      if (digits.startsWith("92") && digits.length >= 12) return digits;
+      return digits;
+    }
+
+    function buildDirectWhatsAppUrl(customer) {
+      const bal = Number(customer.udhaar_balance || 0);
+      const msg =
+        `Assalam-o-Alaikum ${customer.name} bhai, umeed hai aap khairiyat se honge. ` +
+        `Aap ka Rs. ${bal.toLocaleString()} ka khata balance baqi hai. ` +
+        `Meharbani farma kar jald adaigi kar dein. Shukriya — HisaabBol Kiryana Store`;
+      const waPhone = normalizePkPhone(customer.phone);
+      return waPhone
+        ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`
+        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    }
+
+    function getCustomerTransactions(customer) {
+      const nameLower = String(customer.name || "").trim().toLowerCase();
+      return ledgerState.transactions.filter((tx) => {
+        if (tx.customer_id && customer.id && tx.customer_id === customer.id) return true;
+        if (!tx.customer_id && nameLower && String(tx.item_description || "").toLowerCase().includes(nameLower)) return true;
+        return false;
+      });
+    }
+
+    function openCustomerDrawer(customerId) {
+      const cust = ledgerState.customers.find((c) => c.id === customerId);
+      if (!cust) return;
+      activeDrawerCustomerId = customerId;
+
+      const bal = Number(cust.udhaar_balance || 0);
+      const custTxs = getCustomerTransactions(cust);
+      const totalCredit = custTxs
+        .filter((t) => t.tx_type === "udhaar_sale")
+        .reduce((s, t) => s + Number(t.amount || 0), 0);
+      const totalPaid = custTxs
+        .filter((t) => t.tx_type === "udhaar_payment")
+        .reduce((s, t) => s + Number(t.amount || 0), 0);
+
+      document.getElementById("drawerCustName").textContent = cust.name;
+      document.getElementById("drawerCustCode").textContent = `KH-${String(cust.id || "").slice(0, 6).toUpperCase()}`;
+      document.getElementById("drawerCustBalance").textContent = `PKR ${bal.toLocaleString()}`;
+      document.getElementById("drawerCustBalance").className = `font-mono text-2xl font-bold mt-0.5 tabular-nums ${bal > 0 ? "text-amber-700" : "text-emerald-700"}`;
+
+      document.getElementById("drawerPhoneInput").value = cust.phone || "";
+      document.getElementById("drawerNotesInput").value = cust.notes || "";
+      document.getElementById("drawerSaveStatus").classList.add("hidden");
+
+      document.getElementById("drawerTotalCredit").textContent = `PKR ${totalCredit.toLocaleString()}`;
+      document.getElementById("drawerTotalPaid").textContent = `PKR ${totalPaid.toLocaleString()}`;
+      document.getElementById("drawerTxCount").textContent = `${custTxs.length} entr${custTxs.length === 1 ? "y" : "ies"}`;
+
+      const waBtn = document.getElementById("drawerWaDirectBtn");
+      waBtn.href = buildDirectWhatsAppUrl(cust);
+
+      const bodyEl = document.getElementById("drawerTxBody");
+      if (custTxs.length === 0) {
+        bodyEl.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-zinc-400">No itemized transactions linked to this account yet</td></tr>`;
+      } else {
+        bodyEl.innerHTML = custTxs.map((tx) => {
+          const dateStr = tx.created_at
+            ? new Date(tx.created_at).toLocaleDateString("en-PK", { day: "2-digit", month: "short" })
+            : "Today";
+          const isPayment = tx.tx_type === "udhaar_payment";
+          const badge = isPayment
+            ? `<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-medium">Receipt</span>`
+            : `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-medium">Credit</span>`;
+          return `
+            <tr>
+              <td class="py-2.5 px-3.5 font-mono text-[11px] text-zinc-500 whitespace-nowrap">${escapeHtml(dateStr)}</td>
+              <td class="py-2.5 px-3 text-zinc-800">${escapeHtml(tx.item_description)}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${badge}</td>
+              <td class="py-2.5 px-3.5 text-right font-mono font-semibold ${isPayment ? "text-emerald-700" : "text-zinc-900"} tabular-nums whitespace-nowrap">
+                ${isPayment ? "-" : "+"}${Number(tx.amount || 0).toLocaleString()}
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("customerDrawerBackdrop").classList.remove("hidden");
+      document.getElementById("customerDrawer").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeCustomerDrawer() {
+      activeDrawerCustomerId = null;
+      document.getElementById("customerDrawerBackdrop").classList.add("hidden");
+      document.getElementById("customerDrawer").classList.add("hidden");
+    }
+
+    async function saveCustomerProfile(e) {
+      e.preventDefault();
+      if (!activeDrawerCustomerId) return;
+      const btn = document.getElementById("drawerSaveBtn");
+      const status = document.getElementById("drawerSaveStatus");
+      const phone = document.getElementById("drawerPhoneInput").value.trim();
+      const notes = document.getElementById("drawerNotesInput").value.trim();
+
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+
+      try {
+        const res = await fetch(`${API_BASE}/api/customers/${activeDrawerCustomerId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone, notes })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const idx = ledgerState.customers.findIndex((c) => c.id === activeDrawerCustomerId);
+        if (idx !== -1 && data.customer) {
+          ledgerState.customers[idx] = data.customer;
+          document.getElementById("drawerWaDirectBtn").href = buildDirectWhatsAppUrl(data.customer);
+        }
+        renderFilteredLedger();
+        status.textContent = "Saved to directory";
+        status.className = "text-[11px] text-emerald-600 font-medium";
+        status.classList.remove("hidden");
+      } catch (err) {
+        status.textContent = `Save failed (${err.message})`;
+        status.className = "text-[11px] text-rose-600 font-medium";
+        status.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Save Contact Details";
+      }
+    }
+
+    function printCustomerStatement() {
+      const cust = ledgerState.customers.find((c) => c.id === activeDrawerCustomerId);
+      if (!cust) return;
+      const custTxs = getCustomerTransactions(cust);
+      const bal = Number(cust.udhaar_balance || 0);
+      const todayStr = new Date().toLocaleDateString("en-PK", { day: "2-digit", month: "long", year: "numeric" });
+
+      const rowsHtml = custTxs.length
+        ? custTxs.map((tx) => {
+            const d = tx.created_at ? new Date(tx.created_at).toLocaleDateString("en-PK") : todayStr;
+            const label = tx.tx_type === "udhaar_payment" ? "Payment Received" : "Credit Sale";
+            return `
+              <tr style="border-bottom: 1px solid #e4e4e7;">
+                <td style="padding: 8px 6px; font-family: monospace; font-size: 12px;">${escapeHtml(d)}</td>
+                <td style="padding: 8px 6px; font-size: 13px;">${escapeHtml(tx.item_description)}</td>
+                <td style="padding: 8px 6px; font-size: 12px;">${label}</td>
+                <td style="padding: 8px 6px; text-align: right; font-family: monospace; font-size: 13px;">PKR ${Number(tx.amount || 0).toLocaleString()}</td>
+              </tr>`;
+          }).join("")
+        : `<tr><td colspan="4" style="padding: 16px; text-align: center; color: #71717a;">No itemized transactions recorded</td></tr>`;
+
+      const printEl = document.getElementById("printableStatement");
+      printEl.innerHTML = `
+        <div style="max-width: 720px; margin: 0 auto; font-family: Inter, sans-serif; color: #18181b;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #18181b; padding-bottom: 14px; margin-bottom: 18px;">
+            <div>
+              <h1 style="font-size: 20px; font-weight: 700; margin: 0;">HisaabBol Kiryana Store</h1>
+              <p style="font-size: 12px; color: #52525b; margin: 4px 0 0;">Commercial Customer Khata Statement</p>
+            </div>
+            <div style="text-align: right; font-size: 12px; color: #52525b;">
+              <p style="margin: 0;"><strong>Date:</strong> ${escapeHtml(todayStr)}</p>
+              <p style="margin: 4px 0 0;"><strong>Account ID:</strong> KH-${escapeHtml(String(cust.id || "").slice(0, 6).toUpperCase())}</p>
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; background: #f4f4f5; padding: 14px; border-radius: 8px; margin-bottom: 20px;">
+            <div>
+              <p style="font-size: 11px; text-transform: uppercase; color: #71717a; margin: 0;">Customer Account</p>
+              <p style="font-size: 16px; font-weight: 600; margin: 4px 0 0;">${escapeHtml(cust.name)}</p>
+              <p style="font-size: 12px; color: #52525b; margin: 2px 0 0;">Phone: ${escapeHtml(cust.phone || "Not recorded")}</p>
+            </div>
+            <div style="text-align: right;">
+              <p style="font-size: 11px; text-transform: uppercase; color: #71717a; margin: 0;">Net Balance Due</p>
+              <p style="font-size: 20px; font-weight: 700; font-family: monospace; margin: 4px 0 0;">PKR ${bal.toLocaleString()}</p>
+            </div>
+          </div>
+
+          <table style="width: 100%; border-collapse: collapse; text-align: left;">
+            <thead>
+              <tr style="border-bottom: 1.5px solid #18181b; font-size: 11px; text-transform: uppercase; color: #52525b;">
+                <th style="padding: 8px 6px;">Date</th>
+                <th style="padding: 8px 6px;">Particulars</th>
+                <th style="padding: 8px 6px;">Entry Type</th>
+                <th style="padding: 8px 6px; text-align: right;">Amount</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+
+          <p style="margin-top: 28px; font-size: 11px; color: #71717a; text-align: center;">
+            Generated via HisaabBol AI Khata OS • Shukriya for your business
+          </p>
+        </div>
+      `;
+
+      window.print();
     }
 
     function switchView(view) {
@@ -534,6 +889,7 @@
         activeTab.className = "tab-btn px-3 py-1 rounded-md text-xs font-medium bg-white text-zinc-900 shadow-sm transition";
       }
 
+      const analyticsSec = document.getElementById("analyticsSection");
       const secCust = document.getElementById("section-customers");
       const secInv = document.getElementById("section-inventory");
       const secStockRec = document.getElementById("section-stock-records");
@@ -541,24 +897,28 @@
       const splitGrid = document.getElementById("splitTablesGrid");
 
       if (view === "overview") {
+        analyticsSec.classList.remove("hidden");
         splitGrid.className = "grid grid-cols-1 lg:grid-cols-2 gap-6";
         secCust.classList.remove("hidden");
         secInv.classList.remove("hidden");
         secStockRec.classList.remove("hidden");
         secTx.classList.remove("hidden");
       } else if (view === "customers") {
+        analyticsSec.classList.add("hidden");
         splitGrid.className = "grid grid-cols-1 gap-6";
         secCust.classList.remove("hidden");
         secInv.classList.add("hidden");
         secStockRec.classList.add("hidden");
         secTx.classList.add("hidden");
       } else if (view === "inventory") {
+        analyticsSec.classList.add("hidden");
         splitGrid.className = "grid grid-cols-1 gap-6";
         secCust.classList.add("hidden");
         secInv.classList.remove("hidden");
         secStockRec.classList.remove("hidden");
         secTx.classList.add("hidden");
       } else if (view === "transactions") {
+        analyticsSec.classList.add("hidden");
         splitGrid.className = "hidden";
         secStockRec.classList.add("hidden");
         secTx.classList.remove("hidden");
@@ -579,12 +939,25 @@
     function toggleManualFields() {
       const type = document.getElementById("manualType").value;
       const finFields = document.getElementById("manualFinanceFields");
+      const partyLabel = document.getElementById("manualPartyLabel");
+      const customerInput = document.getElementById("manualCustomer");
+      const amountLabel = document.getElementById("manualAmountLabel");
       const itemLabel = document.getElementById("manualItemLabel");
+
       if (type === "stock_in") {
         finFields.classList.add("hidden");
         itemLabel.textContent = "Stock Item & Quantity to Add";
+      } else if (type === "stock_purchase") {
+        finFields.classList.remove("hidden");
+        partyLabel.textContent = "Supplier / Mandi (Optional)";
+        customerInput.placeholder = "e.g. Al-Madina Traders";
+        amountLabel.textContent = "Wholesale Cost (PKR)";
+        itemLabel.textContent = "Purchased Item & Quantity";
       } else {
         finFields.classList.remove("hidden");
+        partyLabel.textContent = "Customer Name";
+        customerInput.placeholder = "e.g. Salman";
+        amountLabel.textContent = "Amount (PKR)";
         itemLabel.textContent = "Item & Quantity Details";
       }
     }
@@ -592,17 +965,20 @@
     async function submitManualEntry(e) {
       e.preventDefault();
       const type = document.getElementById("manualType").value;
-      const customer = document.getElementById("manualCustomer").value.trim();
+      const party = document.getElementById("manualCustomer").value.trim();
       const amount = document.getElementById("manualAmount").value.trim();
       const item = document.getElementById("manualItem").value.trim();
 
       let command = "";
       if (type === "stock_in") {
         command = `Stock mein ${item} add karo (Manual restock)`;
+      } else if (type === "stock_purchase") {
+        const fromStr = party ? ` (${party} se)` : "";
+        command = `Wholesale purchase${fromStr}: ${item} ${amount || 0} rupay mein khareeda`;
       } else if (type === "udhaar_sale") {
-        command = `${customer || "Customer"} ne ${amount || 0} rupay ka ${item} udhaar liya hai`;
+        command = `${party || "Customer"} ne ${amount || 0} rupay ka ${item} udhaar liya hai`;
       } else if (type === "udhaar_payment") {
-        command = `${customer || "Customer"} ne ${amount || 0} rupay udhaar wapas kar diye (${item})`;
+        command = `${party || "Customer"} ne ${amount || 0} rupay udhaar wapas kar diye (${item})`;
       } else {
         command = `${item} ${amount || 0} rupay cash bik gayi`;
       }
@@ -720,7 +1096,7 @@
     async function sendCommand(formData, previewLabel) {
       const sendBtn = document.getElementById("sendBtn");
       sendBtn.disabled = true;
-      setStatus("Processing ledger & stock entry...");
+      setStatus("Processing ledger & cashflow...");
 
       try {
         const res = await fetch(`${API_BASE}/api/command`, {
@@ -731,8 +1107,9 @@
         const data = await res.json();
         latestReply = data.reply || JSON.stringify(data);
         showReply(latestReply, previewLabel);
-        setStatus("Ledger & stock synchronized");
+        setStatus("Ledger & cashflow synchronized");
         await loadDashboard(false);
+        if (activeDrawerCustomerId) openCustomerDrawer(activeDrawerCustomerId);
       } catch (err) {
         setStatus(`Backend unreachable (${err.message})`, true);
       } finally {
@@ -814,7 +1191,7 @@
           stock_records: data.stock_records || []
         };
 
-        updateKPIs();
+        updateKPIsAndChart();
         renderFilteredLedger();
       } catch (err) {
         dot.className = "w-1.5 h-1.5 rounded-full bg-rose-500";
@@ -825,33 +1202,99 @@
       }
     }
 
-    function updateKPIs() {
+    function updateKPIsAndChart() {
       const { customers, inventory, transactions } = ledgerState;
 
       const totalUdhaar = customers.reduce((sum, c) => sum + Number(c.udhaar_balance || 0), 0);
       const activeDebtors = customers.filter((c) => Number(c.udhaar_balance || 0) > 0).length;
 
-      const cashTxs = transactions.filter((t) => t.tx_type === "cash_sale");
-      const totalCash = cashTxs.reduce((sum, t) => sum + Number(t.amount || 0), 0);
+      const cashSales = transactions.filter((t) => t.tx_type === "cash_sale");
+      const receipts = transactions.filter((t) => t.tx_type === "udhaar_payment");
+      const creditSales = transactions.filter((t) => t.tx_type === "udhaar_sale");
+      const purchases = transactions.filter((t) => t.tx_type === "stock_purchase");
 
+      const totalCashSales = cashSales.reduce((s, t) => s + Number(t.amount || 0), 0);
+      const totalReceipts = receipts.reduce((s, t) => s + Number(t.amount || 0), 0);
+      const totalCreditSales = creditSales.reduce((s, t) => s + Number(t.amount || 0), 0);
+      const totalPurchases = purchases.reduce((s, t) => s + Number(t.amount || 0), 0);
+
+      const totalInflows = totalCashSales + totalReceipts;
+      const netCashDrawer = totalInflows - totalPurchases;
+
+      document.getElementById("kpiUdhaar").textContent = `PKR ${totalUdhaar.toLocaleString()}`;
+      document.getElementById("kpiUdhaarSub").textContent = `${activeDebtors} open account${activeDebtors === 1 ? "" : "s"}`;
+
+      document.getElementById("kpiCash").textContent = `PKR ${totalInflows.toLocaleString()}`;
+      document.getElementById("kpiCashSub").textContent = `${cashSales.length} sales • ${receipts.length} receipts`;
+
+      document.getElementById("kpiPurchases").textContent = `PKR ${totalPurchases.toLocaleString()}`;
+      document.getElementById("kpiPurchasesSub").textContent = `${purchases.length} wholesale bill${purchases.length === 1 ? "" : "s"}`;
+
+      const netEl = document.getElementById("kpiNetCash");
+      netEl.textContent = `${netCashDrawer < 0 ? "-" : ""}PKR ${Math.abs(netCashDrawer).toLocaleString()}`;
+      netEl.className = `font-mono text-xl font-semibold mt-2.5 tabular-nums ${netCashDrawer < 0 ? "text-rose-700" : "text-emerald-700"}`;
+
+      // Low-Stock Quick Panel
       const lowStockItems = inventory.filter(
         (i) => Number(i.quantity || 0) <= Number(i.low_stock_threshold ?? 5)
       );
+      const badgeEl = document.getElementById("kpiLowStockBadge");
+      const listEl = document.getElementById("lowStockQuickList");
+      badgeEl.textContent = `${lowStockItems.length} Alert${lowStockItems.length === 1 ? "" : "s"}`;
+      badgeEl.className = lowStockItems.length > 0
+        ? "font-mono text-[11px] px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200"
+        : "font-mono text-[11px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200";
 
-      document.getElementById("kpiUdhaar").textContent = `PKR ${totalUdhaar.toLocaleString()}`;
-      document.getElementById("kpiUdhaarSub").textContent = `${activeDebtors} open receivable account${activeDebtors === 1 ? "" : "s"}`;
-
-      document.getElementById("kpiCash").textContent = `PKR ${totalCash.toLocaleString()}`;
-      document.getElementById("kpiCashSub").textContent = `${cashTxs.length} settled cash sale${cashTxs.length === 1 ? "" : "s"}`;
-
-      document.getElementById("kpiLowStock").textContent = `${lowStockItems.length}`;
-      const lowSub = document.getElementById("kpiLowStockSub");
-      if (lowStockItems.length > 0) {
-        lowSub.textContent = `${lowStockItems.length} SKU${lowStockItems.length === 1 ? "" : "s"} require restocking`;
-        lowSub.className = "text-xs text-rose-600 font-medium mt-1";
+      if (lowStockItems.length === 0) {
+        listEl.innerHTML = `<div class="p-3 rounded-lg bg-zinc-50 border border-zinc-200/80 text-xs text-zinc-500">All SKUs are above reorder thresholds.</div>`;
       } else {
-        lowSub.textContent = "All SKUs above reorder point";
-        lowSub.className = "text-xs text-zinc-500 mt-1";
+        listEl.innerHTML = lowStockItems.slice(0, 3).map((item) => `
+          <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-rose-50/50 border border-rose-200/70">
+            <span class="text-xs font-medium text-zinc-900 capitalize">${escapeHtml(item.item_name)}</span>
+            <span class="font-mono text-xs font-semibold text-rose-700">${Number(item.quantity || 0)} ${escapeHtml(item.unit || "pcs")}</span>
+          </div>
+        `).join("");
+      }
+
+      // Render Cashflow Bar Chart
+      const ctx = document.getElementById("cashflowChart");
+      if (ctx && typeof Chart !== "undefined") {
+        if (cashflowChartInstance) cashflowChartInstance.destroy();
+        cashflowChartInstance = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels: ["Credit Sales (Udhaar)", "Cash Sales", "Udhaar Receipts", "Wholesale Purchases"],
+            datasets: [{
+              label: "PKR Volume",
+              data: [totalCreditSales, totalCashSales, totalReceipts, totalPurchases],
+              backgroundColor: ["#F59E0B", "#10B981", "#0EA5E9", "#8B5CF6"],
+              borderRadius: 6,
+              maxBarThickness: 44
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false }
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { font: { family: "Inter", size: 11 }, color: "#52525B" }
+              },
+              y: {
+                beginAtZero: true,
+                grid: { color: "#F4F4F5" },
+                ticks: {
+                  font: { family: "JetBrains Mono", size: 11 },
+                  color: "#71717A",
+                  callback: (val) => `Rs. ${Number(val).toLocaleString()}`
+                }
+              }
+            }
+          }
+        });
       }
     }
 
@@ -859,7 +1302,7 @@
       const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
 
       const filteredCustomers = ledgerState.customers
-        .filter((c) => !q || String(c.name || "").toLowerCase().includes(q))
+        .filter((c) => !q || String(c.name || "").toLowerCase().includes(q) || String(c.phone || "").toLowerCase().includes(q))
         .sort((a, b) => Number(b.udhaar_balance) - Number(a.udhaar_balance));
 
       const filteredInventory = ledgerState.inventory
@@ -887,20 +1330,27 @@
       } else {
         custBody.innerHTML = filteredCustomers.map((c) => {
           const bal = Number(c.udhaar_balance || 0);
+          const waUrl = buildDirectWhatsAppUrl(c);
+          const phoneSub = c.phone
+            ? `<span class="text-zinc-500">${escapeHtml(c.phone)}</span>`
+            : `<span class="text-zinc-400">No phone • Click to add</span>`;
           return `
-            <tr class="hover:bg-zinc-50/80 transition">
+            <tr onclick="openCustomerDrawer('${escapeHtml(c.id)}')" class="hover:bg-zinc-50 cursor-pointer transition">
               <td class="py-3 px-5">
-                <div class="font-medium text-zinc-900 text-xs sm:text-sm">${escapeHtml(c.name)}</div>
-                <div class="text-[11px] font-mono text-zinc-400">KH-${escapeHtml(String(c.id || "").slice(0, 6).toUpperCase())}</div>
+                <div class="font-medium text-zinc-900 text-xs sm:text-sm flex items-center gap-1.5">
+                  <span>${escapeHtml(c.name)}</span>
+                  <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-zinc-400"></i>
+                </div>
+                <div class="text-[11px] font-mono mt-0.5">${phoneSub}</div>
               </td>
               <td class="py-3 px-4 text-right font-mono text-xs sm:text-sm font-medium ${bal > 0 ? "text-amber-700" : "text-emerald-700"} tabular-nums">
                 ${bal.toLocaleString()}
               </td>
-              <td class="py-3 px-5 text-right">
-                <button onclick="sendQuickCommand('${escapeHtml(c.name)} ko payment ka WhatsApp reminder bana do')"
-                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white hover:bg-zinc-100 text-zinc-700 border border-zinc-200 text-[11px] font-medium transition">
+              <td class="py-3 px-5 text-right" onclick="event.stopPropagation()">
+                <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 text-zinc-700 border border-zinc-200 text-[11px] font-medium transition">
                   <span>Send Notice</span>
-                </button>
+                </a>
               </td>
             </tr>
           `;
@@ -977,14 +1427,16 @@
         const limit = currentView === "transactions" ? 50 : 12;
         txBody.innerHTML = filteredTxs.slice(0, limit).map((tx) => {
           const typeMap = {
-            cash_sale: { label: "Cash Sale", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-            udhaar_sale: { label: "Credit Sale", cls: "bg-amber-50 text-amber-700 border-amber-200" },
-            udhaar_payment: { label: "Receipt", cls: "bg-sky-50 text-sky-700 border-sky-200" }
+            cash_sale: { label: "Cash Sale", cls: "bg-emerald-50 text-emerald-700 border-emerald-200", prefix: "+" },
+            udhaar_sale: { label: "Credit Sale", cls: "bg-amber-50 text-amber-700 border-amber-200", prefix: "" },
+            udhaar_payment: { label: "Receipt", cls: "bg-sky-50 text-sky-700 border-sky-200", prefix: "+" },
+            stock_purchase: { label: "Wholesale", cls: "bg-violet-50 text-violet-700 border-violet-200", prefix: "-" }
           };
-          const meta = typeMap[tx.tx_type] || { label: tx.tx_type, cls: "bg-zinc-100 text-zinc-700 border-zinc-200" };
+          const meta = typeMap[tx.tx_type] || { label: tx.tx_type, cls: "bg-zinc-100 text-zinc-700 border-zinc-200", prefix: "" };
           const dateStr = tx.created_at
             ? new Date(tx.created_at).toLocaleDateString("en-PK", { day: "2-digit", month: "short", year: "numeric" })
             : "Today";
+          const amountColor = tx.tx_type === "stock_purchase" ? "text-violet-700" : "text-zinc-900";
           return `
             <tr class="hover:bg-zinc-50/80 transition">
               <td class="py-3 px-5 whitespace-nowrap">
@@ -994,8 +1446,8 @@
               </td>
               <td class="py-3 px-4 text-xs sm:text-sm text-zinc-800">${escapeHtml(tx.item_description)}</td>
               <td class="py-3 px-4 text-xs font-mono text-zinc-400 hidden sm:table-cell whitespace-nowrap">${escapeHtml(dateStr)}</td>
-              <td class="py-3 px-5 text-right font-mono text-xs sm:text-sm font-semibold text-zinc-900 tabular-nums whitespace-nowrap">
-                ${Number(tx.amount || 0).toLocaleString()}
+              <td class="py-3 px-5 text-right font-mono text-xs sm:text-sm font-semibold ${amountColor} tabular-nums whitespace-nowrap">
+                ${meta.prefix}${Number(tx.amount || 0).toLocaleString()}
               </td>
             </tr>
           `;
